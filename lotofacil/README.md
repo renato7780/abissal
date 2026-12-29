@@ -4,7 +4,7 @@ Programa para Windows que monta palpites com as dezenas que mais saíram na Loto
 
 ## Usar
 
-Abra `PalpitesLoterias.exe`. Ele baixa os resultados que faltam e abre os palpites no navegador. Os botões no alto da página trocam de loteria. Sem internet, usa o histórico da última vez.
+Abra `PalpitesLoterias.exe`. Ele abre em uma janela própria (usa o Edge ou o Chrome do computador) e baixa os resultados que faltam. O menu à esquerda troca de loteria e de tela. Clique nas dezenas do volante para montar o seu jogo. Sem internet, usa o histórico da última vez.
 
 O programa não tem assinatura paga. Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações** e em **Executar assim mesmo**.
 
@@ -23,4 +23,6 @@ Os sorteios são aleatórios e independentes: frequência passada não aumenta a
 ## Compilar
 
     go test ./...
-    GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o PalpitesLoterias.exe .
+    GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H windowsgui" -o PalpitesLoterias.exe .
+
+O ícone está em `icone_windows_amd64.syso`, gerado de `icone.ico` com `rsrc -ico icone.ico -arch amd64 -o icone_windows_amd64.syso` (github.com/akavel/rsrc). A fonte Figtree, embutida na página, usa a SIL Open Font License 1.1.

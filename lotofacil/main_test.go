@@ -74,23 +74,27 @@ func TestAtualizar(t *testing.T) {
 		}
 	}
 	servidor(t, 80, false, false)
-	if rodar(t.TempDir(), "", false) == nil {
+	pasta := t.TempDir()
+	if _, err := rodar(pasta, "", false); err == nil {
 		t.Fatal("esperava erro sem nenhuma fonte")
+	}
+	if e, _ := os.ReadFile(filepath.Join(pasta, "estado.js")); !strings.Contains(string(e), `"pronto":true`) || !strings.Contains(string(e), "Verifique a internet") {
+		t.Fatalf("a tela não receberia o erro: %s", e)
 	}
 }
 
 func TestRodarGuardaEUsaOffline(t *testing.T) {
 	pasta := t.TempDir()
 	servidor(t, 80, true, true)
-	if err := rodar(pasta, "", false); err != nil {
+	if _, err := rodar(pasta, "", false); err != nil {
 		t.Fatal(err)
 	}
 	pedidos := servidor(t, 80, true, true)
-	if err := rodar(pasta, "", false); err != nil || *pedidos != len(loterias) {
+	if _, err := rodar(pasta, "", false); err != nil || *pedidos != len(loterias) {
 		t.Fatalf("segunda execução fez %d pedidos, err=%v", *pedidos, err)
 	}
 	servidor(t, 80, false, false)
-	if err := rodar(pasta, "", false); err != nil {
+	if _, err := rodar(pasta, "", false); err != nil {
 		t.Fatal("offline deveria usar o histórico salvo:", err)
 	}
 	b, _ := os.ReadFile(filepath.Join(pasta, "palpites.html"))
@@ -153,7 +157,7 @@ func TestPlanilha(t *testing.T) {
 	}
 	// Sem internet, a planilha de um jogo basta para abrir a página.
 	servidor(t, 80, false, false)
-	if err := rodar(t.TempDir(), planilhaDe(t, megasena), false); err != nil {
+	if _, err := rodar(t.TempDir(), planilhaDe(t, megasena), false); err != nil {
 		t.Fatal(err)
 	}
 }

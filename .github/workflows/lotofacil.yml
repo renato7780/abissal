@@ -18,10 +18,17 @@ jobs:
           go-version: stable
           cache: false
       - run: go test ./...
-      - run: go build -trimpath -ldflags "-s -w" -o PalpitesLoterias.exe .
+      - run: go build -trimpath -ldflags "-s -w -H windowsgui" -o PalpitesLoterias.exe .
       # Usa a internet de verdade: uma fonte fora do ar não deve impedir a entrega.
       - name: Executar
-        run: ./PalpitesLoterias.exe -sem-abrir -pasta saida
+        shell: pwsh
+        timeout-minutes: 3
+        run: |
+          Start-Process ./PalpitesLoterias.exe -ArgumentList '-pasta','saida' -Wait -RedirectStandardOutput saida.txt
+          Get-Content saida.txt -Encoding utf8
+          Get-Content saida/estado.js -Encoding utf8
+          Start-Sleep 5
+          Get-Process | Where-Object MainWindowTitle | Format-Table ProcessName, MainWindowTitle
         continue-on-error: true
       - uses: actions/upload-artifact@v4
         with:

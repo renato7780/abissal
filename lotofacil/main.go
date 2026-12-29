@@ -1,12 +1,11 @@
-// Palpites das Loterias (Lotofácil e Mega-Sena): baixa os resultados que faltam, monta a página com o
-// histórico embutido e a abre no navegador.
+// Palpites das Loterias (Lotofácil e Mega-Sena): abre a tela na hora com o
+// histórico salvo e, enquanto isso, baixa os resultados que faltam.
 //
 //	PalpitesLoterias.exe                 atualiza pela internet e abre
 //	PalpitesLoterias.exe planilha.xlsx   importa a planilha da Caixa e abre
 package main
 
 import (
-	"bufio"
 	_ "embed"
 	"encoding/json"
 	"errors"
@@ -14,6 +13,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -46,6 +46,9 @@ var (
 	espera  = time.Second
 	cliente = &http.Client{Timeout: 60 * time.Second}
 )
+
+// informar mostra o andamento; rodar o liga também à tela.
+var informar = func(msg string) { fmt.Println(msg) }
 
 type concurso struct {
 	n       int
@@ -194,16 +197,16 @@ func (h historico) faltam(ate int) (ns []int) {
 func (l loteria) atualizar(h historico) error {
 	ultimo, erroCaixa := l.daCaixa(caixa + l.id)
 	if erroCaixa != nil {
-		fmt.Println("A Caixa não respondeu. Tentando a fonte alternativa...")
+		informar("A Caixa não respondeu. Tentando a fonte alternativa...")
 		if err := l.doEspelho(h); err != nil {
 			return errors.Join(erroCaixa, err)
 		}
 		return nil
 	}
 	if len(h.faltam(ultimo.n)) > 50 {
-		fmt.Println("Baixando o histórico completo...")
+		informar("Baixando o histórico completo...")
 		if err := l.doEspelho(h); err != nil {
-			fmt.Println("Fonte alternativa fora do ar. Baixando um a um da Caixa, pode demorar.")
+			informar("Fonte alternativa fora do ar. Baixando um a um da Caixa, pode demorar.")
 		}
 	}
 	h[ultimo.n] = ultimo // a Caixa prevalece
@@ -215,7 +218,7 @@ func (l loteria) atualizar(h historico) error {
 		}
 		h[c.n] = c
 		if (i+1)%50 == 0 {
-			fmt.Printf("  %d de %d\n", i+1, len(faltam))
+			informar(fmt.Sprintf("%s: %d de %d concursos.", l.nome, i+1, len(faltam)))
 		}
 	}
 	return nil
@@ -239,12 +242,37 @@ func gravar(caminho, texto string) error {
 	if err := os.WriteFile(tmp, []byte(texto), 0o644); err != nil {
 		return err
 	}
-	return os.Rename(tmp, caminho)
+	var err error
+	for i := 0; i < 10; i++ { // no Windows, a troca falha enquanto o navegador lê o arquivo
+		if err = os.Rename(tmp, caminho); err == nil {
+			return nil
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	return err
 }
 
+// abrir mostra a página em uma janela própria (modo aplicativo do Edge ou do
+// Chrome) ou, sem eles, no navegador padrão.
 func abrir(caminho string) error {
+	caminho, err := filepath.Abs(caminho)
+	if err != nil {
+		return err
+	}
 	switch runtime.GOOS {
 	case "windows":
+		pagina := (&url.URL{Scheme: "file", Path: "/" + filepath.ToSlash(caminho)}).String()
+		for _, exe := range []string{`Microsoft\Edge\Application\msedge.exe`, `Google\Chrome\Application\chrome.exe`} {
+			for _, raiz := range []string{"ProgramFiles(x86)", "ProgramFiles", "LocalAppData"} {
+				p := filepath.Join(os.Getenv(raiz), exe)
+				if _, err := os.Stat(p); err != nil {
+					continue
+				}
+				if exec.Command(p, "--app="+pagina, "--window-size=1180,820").Start() == nil {
+					return nil
+				}
+			}
+		}
 		return exec.Command("rundll32", "url.dll,FileProtocolHandler", caminho).Start()
 	case "darwin":
 		return exec.Command("open", caminho).Start()
@@ -252,17 +280,37 @@ func abrir(caminho string) error {
 	return exec.Command("xdg-open", caminho).Start()
 }
 
-// carregar lê o histórico salvo, completa com a planilha (se for deste jogo) ou
-// com a internet, e salva. Com erro, devolve o que houver.
-func (l loteria) carregar(pasta string, importados historico) (historico, error) {
-	base := filepath.Join(pasta, l.arquivo)
-	h := historico{}
-	if t, err := os.ReadFile(base); err == nil {
-		if h, err = l.lerHistorico(string(t)); err != nil {
-			fmt.Println("O histórico salvo está danificado e será baixado de novo.")
-			h = historico{}
-		}
+// estado é o que a página lê em estado.js para acompanhar a atualização.
+type estado struct {
+	ID     string `json:"id"`
+	Pronto bool   `json:"pronto"`
+	Msg    string `json:"msg"`
+	Erro   string `json:"erro,omitempty"`
+	Total  int    `json:"total"`
+}
+
+func (e estado) gravar(pasta string) error {
+	j, err := json.Marshal(e)
+	if err != nil {
+		return err
 	}
+	return gravar(filepath.Join(pasta, "estado.js"), "receberEstado("+string(j)+")\n")
+}
+
+func (l loteria) lerSalvo(pasta string) historico {
+	t, err := os.ReadFile(filepath.Join(pasta, l.arquivo))
+	if err != nil {
+		return historico{}
+	}
+	h, err := l.lerHistorico(string(t))
+	if err != nil {
+		return historico{} // danificado: será baixado de novo
+	}
+	return h
+}
+
+// completar junta a h a planilha (se for deste jogo) ou a internet, e salva.
+func (l loteria) completar(pasta string, h, importados historico) error {
 	antes := len(h)
 	var erro error
 	if importados != nil {
@@ -273,64 +321,89 @@ func (l loteria) carregar(pasta string, importados historico) (historico, error)
 		erro = l.atualizar(h)
 	}
 	if len(h) == 0 {
-		return h, erro
+		return erro
 	}
-	if err := gravar(base, h.texto()); err != nil {
-		return h, err
+	if err := gravar(filepath.Join(pasta, l.arquivo), h.texto()); err != nil {
+		return err
 	}
 	ns := h.numeros()
 	ultimo := h[ns[len(ns)-1]]
 	fmt.Printf("%d concursos na base (%d novos). Último: %d, de %s.\n", len(h), len(h)-antes, ultimo.n, ultimo.data)
-	if f := len(h.faltam(ultimo.n)); f > 0 {
-		fmt.Printf("Atenção: faltam %d concursos. Abra o programa de novo para completar.\n", f)
+	if f := len(h.faltam(ultimo.n)); f > 0 && erro == nil {
+		erro = fmt.Errorf("faltam %d concursos", f)
 	}
-	return h, erro
+	return erro
 }
 
-func rodar(pasta, planilha string, abrirPagina bool) error {
+// rodar devolve se a janela chegou a abrir: daí em diante, os erros aparecem nela.
+func rodar(pasta, planilha string, abrirPagina bool) (naTela bool, err error) {
 	if err := os.MkdirAll(pasta, 0o755); err != nil {
-		return err
+		return false, err
 	}
+	hs := map[string]historico{}
+	for _, l := range loterias {
+		hs[l.id] = l.lerSalvo(pasta)
+	}
+	destino := filepath.Join(pasta, "palpites.html")
+	publicar := func() error {
+		html, err := montarPagina(hs)
+		if err != nil {
+			return err
+		}
+		return gravar(destino, html)
+	}
+	e := estado{ID: strconv.FormatInt(time.Now().UnixNano(), 36), Msg: "Buscando resultados novos."}
+	if err := publicar(); err != nil {
+		return false, err
+	}
+	if err := e.gravar(pasta); err != nil {
+		return false, err
+	}
+	antigo := informar
+	defer func() { informar = antigo }()
+	informar = func(msg string) {
+		antigo(msg)
+		e.Msg = msg
+		e.gravar(pasta) // só andamento: se falhar, a próxima mensagem corrige
+	}
+	if abrirPagina {
+		if err := abrir(destino); err != nil {
+			return false, err
+		}
+		naTela = true
+	}
+
+	var falhas []string
 	var daPlanilha loteria
 	var importados historico
 	if planilha != "" {
-		var err error
 		if daPlanilha, importados, err = importar(planilha); err != nil {
-			return fmt.Errorf("não consegui ler a planilha: %w", err)
+			fmt.Println("Planilha:", err)
+			falhas = append(falhas, "Não consegui ler a planilha.")
+			err = nil
 		}
 	}
-	hs, total := map[string]historico{}, 0
-	var erros error
 	for _, l := range loterias {
-		fmt.Printf("%s: buscando resultados...\n", l.nome)
+		informar(l.nome + ": buscando resultados.")
 		var novos historico
-		if l == daPlanilha {
+		if importados != nil && l == daPlanilha {
 			novos = importados
 		}
-		h, err := l.carregar(pasta, novos)
-		if err != nil {
+		if err := l.completar(pasta, hs[l.id], novos); err != nil {
 			fmt.Println("Atualização incompleta:", err)
-			erros = errors.Join(erros, err)
+			falhas = append(falhas, l.nome+": não consegui atualizar tudo.")
 		}
-		hs[l.id] = h
-		total += len(h)
-		fmt.Println()
+		e.Total += len(hs[l.id])
 	}
-	if total == 0 {
-		return fmt.Errorf("não consegui baixar os resultados: %w\n\nVerifique a internet, ou baixe a planilha de resultados no site da Caixa\ne arraste o arquivo para cima deste programa", erros)
+	if e.Total == 0 {
+		err = errors.New("Verifique a internet e abra o programa de novo. Se continuar, baixe a planilha de resultados no site da Caixa e arraste o arquivo para cima do programa.")
+		falhas = []string{err.Error()}
+	} else if erro := publicar(); erro != nil {
+		err = erro
+		falhas = append(falhas, "Não consegui salvar a tela.")
 	}
-	html, err := montarPagina(hs)
-	if err != nil {
-		return err
-	}
-	destino := filepath.Join(pasta, "palpites.html")
-	if err := gravar(destino, html); err != nil {
-		return err
-	}
-	if abrirPagina {
-		return abrir(destino)
-	}
-	return nil
+	e.Pronto, e.Msg, e.Erro = true, "Resultados atualizados.", strings.Join(falhas, " ")
+	return naTela, errors.Join(err, e.gravar(pasta))
 }
 
 func main() {
@@ -340,14 +413,12 @@ func main() {
 	}
 	// A pasta mantém o nome da primeira versão para não perder os dados já salvos.
 	pasta := flag.String("pasta", filepath.Join(padrao, "PalpitesLotofacil"), "onde guardar o histórico e a página")
-	semAbrir := flag.Bool("sem-abrir", false, "não abre o navegador")
+	semAbrir := flag.Bool("sem-abrir", false, "não abre a janela")
 	flag.Parse()
-	fmt.Print("Palpites das Loterias\n\n")
-	if err := rodar(*pasta, flag.Arg(0), !*semAbrir); err != nil {
-		fmt.Println("\nErro:", err)
-		if !*semAbrir {
-			fmt.Print("\nAperte Enter para fechar.")
-			bufio.NewReader(os.Stdin).ReadString('\n')
+	if naTela, err := rodar(*pasta, flag.Arg(0), !*semAbrir); err != nil {
+		fmt.Println("Erro:", err)
+		if !naTela && !*semAbrir {
+			avisar(err.Error())
 		}
 		os.Exit(1)
 	}
