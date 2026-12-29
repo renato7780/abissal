@@ -1,4 +1,4 @@
-// Palpites das Loterias (Lotofácil e Mega-Sena): abre a tela na hora com o
+// Palpites das Loterias (Lotofácil, Mega-Sena e Jogo do Bicho): abre a tela na hora com o
 // histórico salvo e, enquanto isso, baixa os resultados que faltam.
 //
 //	PalpitesLoterias.exe                 atualiza pela internet e abre
@@ -31,14 +31,21 @@ var pagina string
 type loteria struct {
 	id, nome, arquivo  string
 	sorteadas, dezenas int // quantas saem e quantas há no volante
-	faixas             int // faixas de prêmio, da maior para a menor
+	faixas             int // faixas de prêmio, da maior para a menor; 0 não guarda prêmios
+	// milhar: em vez de dezenas, guarda só os 4 últimos algarismos do 1º prêmio.
+	milhar bool
 }
 
 var (
-	lotofacil = loteria{"lotofacil", "Lotofácil", "resultados.csv", 15, 25, 5}
-	megasena  = loteria{"megasena", "Mega-Sena", "megasena.csv", 6, 60, 3}
-	loterias  = []loteria{lotofacil, megasena}
+	lotofacil = loteria{"lotofacil", "Lotofácil", "resultados.csv", 15, 25, 5, false}
+	megasena  = loteria{"megasena", "Mega-Sena", "megasena.csv", 6, 60, 3, false}
+	// O jogo do bicho usa o 1º prêmio da Loteria Federal na extração "Federal".
+	federal  = loteria{"federal", "Jogo do Bicho", "federal.csv", 1, 0, 0, true}
+	loterias = []loteria{lotofacil, megasena, federal}
 )
+
+// errSemResultado marca extrações que as fontes trazem zeradas.
+var errSemResultado = errors.New("sem resultado na fonte")
 
 // Variáveis para que os testes usem um servidor local.
 var (
@@ -90,6 +97,21 @@ func (l loteria) novoConcurso(n int, data string, dezenas []string) (concurso, e
 	if _, err := time.Parse("02/01/2006", c.data); err != nil {
 		return c, fmt.Errorf("concurso %d: data inválida %q", n, data)
 	}
+	if l.milhar {
+		if len(dezenas) == 0 {
+			return c, fmt.Errorf("concurso %d: %w", n, errSemResultado)
+		}
+		bilhete := strings.TrimSpace(dezenas[0])
+		if len(bilhete) > 4 && strings.Trim(bilhete, "0") == "" {
+			return c, fmt.Errorf("concurso %d: %w", n, errSemResultado)
+		}
+		x, err := strconv.ParseUint(bilhete, 10, 32)
+		if err != nil || len(bilhete) < 4 {
+			return c, fmt.Errorf("concurso %d: bilhete inválido %q", n, bilhete)
+		}
+		c.dezenas = []int{int(x % 10000)}
+		return c, nil
+	}
 	visto := map[int]bool{}
 	for _, t := range dezenas {
 		d, err := strconv.Atoi(strings.TrimSpace(t))
@@ -117,13 +139,17 @@ func (h historico) numeros() []int {
 
 // texto grava uma linha por concurso: número,data,dezenas,prêmios. Dezenas e
 // prêmios (ganhadores:valor, da maior faixa para a menor) vão separados por espaço.
-func (h historico) texto() string {
+func (l loteria) texto(h historico) string {
 	var b strings.Builder
 	for _, n := range h.numeros() {
 		c := h[n]
 		var ps []string
 		for _, p := range c.premios {
 			ps = append(ps, fmt.Sprintf("%d:%.2f", p.ganhadores, p.valor))
+		}
+		if l.milhar {
+			fmt.Fprintf(&b, "%d,%s,%04d\n", c.n, c.data, c.dezenas[0])
+			continue
 		}
 		fmt.Fprintf(&b, "%d,%s,%s,%s\n", c.n, c.data, strings.Trim(fmt.Sprint(c.dezenas), "[]"), strings.Join(ps, " "))
 	}
@@ -249,8 +275,8 @@ func (l loteria) doEspelho(h historico) error {
 	return nil
 }
 
-func (h historico) faltam(ate int) (ns []int) {
-	for n := 1; n < ate; n++ {
+func (h historico) faltam(de, ate int) (ns []int) {
+	for n := max(1, de); n < ate; n++ {
 		if _, tem := h[n]; !tem {
 			ns = append(ns, n)
 		}
@@ -258,7 +284,10 @@ func (h historico) faltam(ate int) (ns []int) {
 	return ns
 }
 
-func (h historico) semPremios() (ns []int) {
+func (l loteria) semPremios(h historico) (ns []int) {
+	if l.faixas == 0 {
+		return nil
+	}
 	for _, n := range h.numeros() {
 		if h[n].premios == nil {
 			ns = append(ns, n)
@@ -277,7 +306,11 @@ func (l loteria) atualizar(h historico) error {
 		}
 		return nil
 	}
-	if len(h.faltam(ultimo.n))+len(h.semPremios()) > 50 {
+	inicio := 1
+	if ns := h.numeros(); l.milhar && len(ns) > 0 {
+		inicio = ns[len(ns)-1] - 50 // há extrações antigas que nenhuma fonte tem
+	}
+	if len(h.faltam(inicio, ultimo.n))+len(l.semPremios(h)) > 50 {
 		informar("Baixando o histórico completo...")
 		if err := l.doEspelho(h); err != nil {
 			informar("Fonte alternativa fora do ar. Baixando um a um da Caixa, pode demorar.")
@@ -287,9 +320,12 @@ func (l loteria) atualizar(h historico) error {
 		ultimo.premios = h[ultimo.n].premios
 	}
 	h[ultimo.n] = ultimo // a Caixa prevalece
-	faltam := h.faltam(ultimo.n)
+	faltam := h.faltam(inicio, ultimo.n)
 	for i, n := range faltam {
 		c, err := l.daCaixa(fmt.Sprintf("%s%s/%d", caixa, l.id, n))
+		if errors.Is(err, errSemResultado) {
+			continue
+		}
 		if err != nil {
 			return fmt.Errorf("parou no concurso %d: %w", n, err)
 		}
@@ -299,7 +335,7 @@ func (l loteria) atualizar(h historico) error {
 		}
 	}
 	// Prêmios de concursos antigos vêm da fonte alternativa; um a um, só os recentes.
-	pendentes := h.semPremios()
+	pendentes := l.semPremios(h)
 	if len(pendentes) > 50 {
 		pendentes = pendentes[len(pendentes)-50:]
 	}
@@ -323,7 +359,7 @@ func montarPagina(hs map[string]historico) (string, error) {
 		if strings.Count(html, abre) != 1 {
 			return "", errors.New("bloco de dados não encontrado na página")
 		}
-		html = strings.Replace(html, abre, abre+"\n"+hs[l.id].texto(), 1)
+		html = strings.Replace(html, abre, abre+"\n"+l.texto(hs[l.id]), 1)
 	}
 	return html, nil
 }
@@ -418,13 +454,13 @@ func (l loteria) completar(pasta string, h, importados historico) error {
 	if len(h) == 0 {
 		return erro
 	}
-	if err := gravar(filepath.Join(pasta, l.arquivo), h.texto()); err != nil {
+	if err := gravar(filepath.Join(pasta, l.arquivo), l.texto(h)); err != nil {
 		return err
 	}
 	ns := h.numeros()
 	ultimo := h[ns[len(ns)-1]]
 	fmt.Printf("%d concursos na base (%d novos). Último: %d, de %s.\n", len(h), len(h)-antes, ultimo.n, ultimo.data)
-	if f := len(h.faltam(ultimo.n)); f > 0 && erro == nil {
+	if f := len(h.faltam(1, ultimo.n)); f > 0 && erro == nil && !l.milhar {
 		erro = fmt.Errorf("faltam %d concursos", f)
 	}
 	return erro
@@ -489,7 +525,9 @@ func rodar(pasta, planilha string, abrirPagina bool) (naTela bool, err error) {
 			falhas = append(falhas, l.nome+": não consegui atualizar tudo.")
 		}
 		e.Total += len(hs[l.id])
-		e.Premios += len(hs[l.id]) - len(hs[l.id].semPremios())
+		if l.faixas > 0 {
+			e.Premios += len(hs[l.id]) - len(l.semPremios(hs[l.id]))
+		}
 	}
 	if e.Total == 0 {
 		err = errors.New("Verifique a internet e abra o programa de novo. Se continuar, baixe a planilha de resultados no site da Caixa e arraste o arquivo para cima do programa.")

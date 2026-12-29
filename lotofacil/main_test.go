@@ -3,6 +3,7 @@ package main
 import (
 	"archive/zip"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -14,6 +15,9 @@ import (
 )
 
 func dezenas(l loteria, n int) (d []string) {
+	if l.milhar {
+		return []string{fmt.Sprintf("0%05d", 10000+n), "000007", "000008", "000009", "000010"}
+	}
 	for i := 0; i < l.sorteadas; i++ {
 		d = append(d, fmt.Sprintf("%02d", (n+i)%l.dezenas+1))
 	}
@@ -35,8 +39,10 @@ func servidor(t *testing.T, total int, caixaOK, espelhoOK bool) *int {
 		pedidos++
 		p := strings.Split(r.URL.Path[1:], "/") // fonte, loteria, concurso
 		l := lotofacil
-		if p[1] == megasena.id {
-			l = megasena
+		for _, x := range loterias {
+			if p[1] == x.id {
+				l = x
+			}
 		}
 		if p[0] == "e" {
 			if !espelhoOK {
@@ -78,8 +84,8 @@ func TestAtualizar(t *testing.T) {
 				if err := l.atualizar(h); err != nil || len(h) != c.quer {
 					t.Fatalf("len=%d err=%v", len(h), err)
 				}
-				if p := h[5].premios; len(h.semPremios()) != 0 || p[0].ganhadores != 0 || p[1] != (premio{10, 2.5}) {
-					t.Fatalf("sem prêmios: %v; concurso 5: %v", h.semPremios(), p)
+				if p := h[5].premios; l.faixas > 0 && (len(l.semPremios(h)) != 0 || p[0].ganhadores != 0 || p[1] != (premio{10, 2.5})) {
+					t.Fatalf("sem prêmios: %v; concurso 5: %v", l.semPremios(h), p)
 				}
 			})
 		}
@@ -118,7 +124,7 @@ func TestRodarGuardaEUsaOffline(t *testing.T) {
 }
 
 func TestDezenasInvalidas(t *testing.T) {
-	for _, l := range loterias {
+	for _, l := range []loteria{lotofacil, megasena} {
 		d := dezenas(l, 1)
 		if _, err := l.novoConcurso(1, "29/09/2003", d[1:]); err == nil {
 			t.Fatal("aceitou dezena a menos")
@@ -157,7 +163,7 @@ func planilhaDe(t *testing.T, l loteria) string {
 }
 
 func TestPlanilha(t *testing.T) {
-	for _, l := range loterias {
+	for _, l := range []loteria{lotofacil, megasena} {
 		achada, h, err := importar(planilhaDe(t, l))
 		if err != nil || achada != l || len(h) != 1 || h[1].dezenas[0] != 2 {
 			t.Fatalf("%s: %v %v %v", l.nome, achada, h, err)
@@ -191,11 +197,11 @@ func TestCompletaPremiosDaVersaoAnterior(t *testing.T) {
 		if !espelhoOK {
 			quer = 30 // sem a fonte alternativa, completa só os recentes
 		}
-		if n := len(h.semPremios()); n > quer {
+		if n := len(megasena.semPremios(h)); n > quer {
 			t.Fatalf("espelho=%v: %d concursos sem prêmios", espelhoOK, n)
 		}
-		de, err := megasena.lerHistorico(h.texto())
-		if err != nil || de.texto() != h.texto() {
+		de, err := megasena.lerHistorico(megasena.texto(h))
+		if err != nil || megasena.texto(de) != megasena.texto(h) {
 			t.Fatal("o histórico não sobrevive a gravar e ler:", err)
 		}
 	}
@@ -204,5 +210,20 @@ func TestCompletaPremiosDaVersaoAnterior(t *testing.T) {
 func TestApuracaoPendente(t *testing.T) {
 	if c := megasena.comPremios(concurso{}, make([]premio, 3)); c.premios != nil {
 		t.Fatal("aceitou apuração zerada")
+	}
+}
+
+func TestMilharDoPrimeiroPremio(t *testing.T) {
+	for bilhete, quer := range map[string]int{"033701": 3701, "030000": 0, "005349": 5349, "0042": 42} {
+		if c, err := federal.novoConcurso(1, "23/12/2026", []string{bilhete, "079844"}); err != nil || c.dezenas[0] != quer {
+			t.Fatalf("%s: %v %v", bilhete, c.dezenas, err)
+		}
+	}
+	if _, err := federal.novoConcurso(1, "23/12/2026", []string{"000000"}); !errors.Is(err, errSemResultado) {
+		t.Fatal("aceitou extração zerada:", err)
+	}
+	h, err := federal.lerHistorico("7,23/12/2026,0042\n9,24/09/2011,0000\n")
+	if err != nil || federal.texto(h) != "7,23/12/2026,0042\n9,24/09/2011,0000\n" {
+		t.Fatalf("%q %v", federal.texto(h), err)
 	}
 }

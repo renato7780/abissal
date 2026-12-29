@@ -1,6 +1,6 @@
 # Palpites das Loterias
 
-Programa para Windows que monta palpites com as dezenas que mais saíram na Lotofácil e na Mega-Sena.
+Programa para Windows que monta palpites com as dezenas que mais saíram na Lotofácil e na Mega-Sena, e com as milhares que mais saíram no 1º prêmio do Jogo do Bicho (extração Federal, que usa a Loteria Federal).
 
 ## Usar
 

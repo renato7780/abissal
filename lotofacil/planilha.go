@@ -95,7 +95,7 @@ func importar(caminho string) (l loteria, h historico, err error) {
 				}
 			}
 			for _, x := range loterias {
-				if x.sorteadas == bolas {
+				if x.sorteadas == bolas && !x.milhar {
 					l = x
 				}
 			}
