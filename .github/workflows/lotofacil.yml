@@ -24,7 +24,9 @@ jobs:
         shell: pwsh
         timeout-minutes: 3
         run: |
-          Start-Process ./PalpitesLoterias.exe -ArgumentList '-pasta','saida' -Wait -RedirectStandardOutput saida.txt
+          # -Wait esperaria também o navegador, que continua aberto
+          $p = Start-Process ./PalpitesLoterias.exe -ArgumentList '-pasta','saida' -PassThru -RedirectStandardOutput saida.txt
+          if (-not $p.WaitForExit(90000)) { throw 'O programa não terminou' }
           Get-Content saida.txt -Encoding utf8
           Get-Content saida/estado.js -Encoding utf8
           Start-Sleep 5
