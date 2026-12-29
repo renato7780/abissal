@@ -56,9 +56,11 @@ ol{padding-left:28px;margin:16px 0}li{padding:9px 0;border-bottom:1px solid var(
 <div class="linha" style="margin-top:12px"><button id="somar">Registrar</button><button id="desfazer">Desfazer último registro</button></div><p id="aviso" role="status" style="margin-top:12px"></p></section>
 </div></div>
 <hr>
+<div class="band"><div class="in"><section><h2 id="maxTit"></h2>
+<p id="maxTxt"></p><table><thead><tr><th>Dezenas no jogo</th><th>Concursos</th><th>Esperado ao acaso</th></tr></thead><tbody id="maximos"></tbody></table></section></div></div><hr>
 <div class="band"><div class="in"><section><h2>Pesquisar em todos os concursos</h2>
 <p>Começa com as dezenas do palpite. Troque pelas suas ou procure um concurso.</p>
-<div class="linha"><label style="flex:1 1 300px">Dezenas<input id="buscaDez" autocomplete="off"></label><label style="flex:1 1 180px">Concurso ou data<input id="buscaConc" autocomplete="off" placeholder="Ex.: 3000 ou 12/2026"></label></div>
+<div class="linha"><label style="flex:1 1 300px">Dezenas<input id="buscaDez" autocomplete="off"></label><label style="flex:1 1 180px">Concurso ou data<input id="buscaConc" autocomplete="off" placeholder="Ex.: 3000 ou 12/2026"></label><label style="flex:1 1 160px">Pontos<select id="buscaPts"></select></label></div>
 <p id="buscaTxt" role="status" style="margin:16px 0 0"></p>
 <table><thead><tr><th>Concurso</th><th>Dezenas sorteadas</th><th>Acertos</th></tr></thead><tbody id="achados"></tbody></table>
 <button id="mais">Mostrar mais</button></section></div></div>
@@ -125,6 +127,7 @@ function trocar(i){
   document.documentElement.dataset.jogo=id;$('titulo').textContent=`Palpites da ${J.nome}`;$('aviso').textContent='';$('novo').value='';$('buscaConc').value='';$('novo').placeholder=J.ex;
   document.querySelectorAll('[data-j]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.j===id));
   $('tam').innerHTML=Array.from({length:J.max-J.sai+1},(_,i)=>`<option>${J.sai+i}</option>`).join('');
+  $('buscaPts').innerHTML='<option value="">todos</option>'+Array.from({length:J.sai-J.premio+1},(_,i)=>`<option value="${J.sai-i}">${J.sai-i} pontos</option>`).join('');
   $('janela').value='0';$('tam').value=pref.k||J.sai;tela()}
 function gerar(){const q=Math.min(50,Math.max(1,Math.floor(+$('qtd').value)||1));$('qtd').value=q;jogos=s.length?variacoes(r,k,q):[];$('jogos').innerHTML=jogos.map(g=>`<li>${g.map(dd).join(' ')}</li>`).join('')}
 function tela(){
@@ -139,10 +142,13 @@ function tela(){
   $('testeTxt').textContent=t?`Repetimos o palpite em ${fmt(t.n)} concursos passados, usando só o que já se sabia antes de cada um, e comparamos com um jogo ao acaso.`:'O teste precisa de mais concursos na base.';
   $('teste').innerHTML=t?`<div><strong>${fmt(t.media,2)}</strong>acertos por jogo<br><span class="mut">ao acaso: ${fmt(k*J.sai/J.total,2)}</span></div><div><strong>${fmt(t.premios)}</strong>jogos com ${J.premio} acertos ou mais<br><span class="mut">ao acaso: cerca de ${fmt(t.n*chancePremio(J,k),J.sai===6?1:0)}</span></div>`:'';
   $('chance').textContent=`Chance de ${J.sai} acertos com um jogo de ${k} dezenas: 1 em ${fmt(1/chance(J,k,J.sai))}, para qualquer combinação.`;
-  $('rotulo').textContent=`Dezenas do concurso ${(u?.n||0)+1}`;$('desfazer').hidden=!meus.length;$('buscaDez').value=p.map(dd).join(' ');limite=10;buscar();gerar()}
+  $('rotulo').textContent=`Dezenas do concurso ${(u?.n||0)+1}`;$('desfazer').hidden=!meus.length;$('buscaDez').value=p.map(dd).join(' ');limite=10;buscar();gerar();
+  $('maxTit').textContent=`Quantas vezes teria feito ${J.sai} pontos`;
+  $('maxTxt').textContent=`Jogos com as dezenas que mais saíram, conferidos em todos os ${fmt(s.length)} concursos. As dezenas foram escolhidas com esses mesmos resultados, o que favorece a contagem.`;
+  $('maximos').innerHTML=Array.from({length:J.max-J.sai+1},(_,i)=>J.sai+i).map(q=>{const e=s.length*chance(J,q,J.sai);return`<tr><td>${q}</td><td>${fmt(pesquisar(s,palpite(r,q),'').filter(c=>c.h===J.sai).length)}</td><td>${e<.01?'menos de 0,01':fmt(e,e<1?2:1)}</td></tr>`}).join('')}
 function buscar(){
-  const dez=[...new Set(($('buscaDez').value.match(/\d+/g)||[]).map(Number))],ruim=dez.filter(x=>x<1||x>J.total),a=ruim.length?[]:pesquisar(s,dez,$('buscaConc').value),m=a[0]?.h||0,q=a.filter(c=>c.h===m).length;
-  $('buscaTxt').textContent=ruim.length?`As dezenas da ${J.nome} vão de 1 a ${J.total}.`:!a.length?'Nenhum concurso encontrado.':`${fmt(a.length)} ${a.length===1?'concurso pesquisado':'concursos pesquisados'}.`+(dez.length?` Melhor resultado: ${m} ${m===1?'acerto':'acertos'}, em ${fmt(q)} ${q===1?'concurso':'concursos'}.`:'');
+  const dez=[...new Set(($('buscaDez').value.match(/\d+/g)||[]).map(Number))],ruim=dez.filter(x=>x<1||x>J.total),todos=ruim.length?[]:pesquisar(s,dez,$('buscaConc').value),pts=+$('buscaPts').value,a=pts?todos.filter(c=>c.h===pts):todos,m=todos[0]?.h||0,q=todos.filter(c=>c.h===m).length;
+  $('buscaTxt').textContent=ruim.length?`As dezenas da ${J.nome} vão de 1 a ${J.total}.`:!todos.length?'Nenhum concurso encontrado.':`${fmt(todos.length)} ${todos.length===1?'concurso pesquisado':'concursos pesquisados'}.`+(pts?` Com ${pts} pontos: ${a.length?fmt(a.length):'nenhum'}.`:'')+(dez.length?` Melhor resultado: ${m} ${m===1?'acerto':'acertos'}, em ${fmt(q)} ${q===1?'concurso':'concursos'}.`:'');
   const on=new Set(dez);$('achados').innerHTML=a.slice(0,limite).map(c=>`<tr><td>${c.n}<br><small class="mut">${c.data||'registrado'}</small></td><td>${c.d.map(x=>on.has(x)?`<mark>${dd(x)}</mark>`:`<span>${dd(x)}</span>`).join('')}</td><td>${dez.length?c.h:''}</td></tr>`).join('');
   $('mais').hidden=a.length<=limite}
 function salvarPDF(lista){
@@ -156,7 +162,7 @@ async function copiar(t,alvo){try{await navigator.clipboard.writeText(t);alvo.te
 for(const i of['janela','tam'])$(i).onchange=()=>{guarda.pôr(J.chave+'-pref',{k:$('tam').value});tela()};
 $('gerar').onclick=gerar;
 $('pdf').onclick=()=>salvarPDF([palpite(r,k)]);$('pdfJogos').onclick=()=>salvarPDF(jogos);
-for(const i of['buscaDez','buscaConc'])$(i).oninput=()=>{limite=10;buscar()};
+for(const i of['buscaDez','buscaConc','buscaPts'])$(i).oninput=()=>{limite=10;buscar()};
 $('mais').onclick=()=>{limite+=50;buscar()};
 $('copiar').onclick=()=>copiar(palpite(r,k).map(dd).join(' '),$('copiado'));
 $('copiarJogos').onclick=()=>copiar(jogos.map(g=>g.map(dd).join(' ')).join('\n'),$('copiarJogos'));
