@@ -20,6 +20,14 @@ func dezenas(l loteria, n int) (d []string) {
 	return
 }
 
+// rateio devolve as faixas fora de ordem: a maior sem ganhador e as outras com 10 a mais cada.
+func rateio(l loteria, campo string) (r []map[string]any) {
+	for f := l.faixas; f >= 1; f-- {
+		r = append(r, map[string]any{"faixa": f, campo: (f - 1) * 10, "valorPremio": float64(f-1) * 2.5})
+	}
+	return
+}
+
 // servidor imita a Caixa em /c (até o concurso total) e o espelho em /e (atrasado em 2).
 func servidor(t *testing.T, total int, caixaOK, espelhoOK bool) *int {
 	pedidos := 0
@@ -37,7 +45,7 @@ func servidor(t *testing.T, total int, caixaOK, espelhoOK bool) *int {
 			}
 			var js []map[string]any
 			for n := total - 2; n >= 1; n-- {
-				js = append(js, map[string]any{"concurso": n, "data": "29/09/2003", "dezenas": dezenas(l, n)})
+				js = append(js, map[string]any{"concurso": n, "data": "29/09/2003", "dezenas": dezenas(l, n), "premiacoes": rateio(l, "ganhadores")})
 			}
 			json.NewEncoder(w).Encode(js)
 			return
@@ -50,7 +58,7 @@ func servidor(t *testing.T, total int, caixaOK, espelhoOK bool) *int {
 		if len(p) == 3 {
 			n, _ = strconv.Atoi(p[2])
 		}
-		json.NewEncoder(w).Encode(map[string]any{"numero": n, "dataApuracao": "29/09/2003", "listaDezenas": dezenas(l, n)})
+		json.NewEncoder(w).Encode(map[string]any{"numero": n, "dataApuracao": "29/09/2003", "listaDezenas": dezenas(l, n), "listaRateioPremio": rateio(l, "numeroDeGanhadores")})
 	}))
 	t.Cleanup(s.Close)
 	caixa, espelho, espera = s.URL+"/c/", s.URL+"/e/", 0
@@ -69,6 +77,9 @@ func TestAtualizar(t *testing.T) {
 				h := historico{}
 				if err := l.atualizar(h); err != nil || len(h) != c.quer {
 					t.Fatalf("len=%d err=%v", len(h), err)
+				}
+				if p := h[5].premios; len(h.semPremios()) != 0 || p[0].ganhadores != 0 || p[1] != (premio{10, 2.5}) {
+					t.Fatalf("sem prêmios: %v; concurso 5: %v", h.semPremios(), p)
 				}
 			})
 		}
@@ -99,7 +110,7 @@ func TestRodarGuardaEUsaOffline(t *testing.T) {
 	}
 	b, _ := os.ReadFile(filepath.Join(pasta, "palpites.html"))
 	html := string(b)
-	for _, quer := range []string{"\n80,29/09/2003,6 7 8 9 10 11 12", "\n80,29/09/2003,21 22 23 24 25 26\n</script>"} {
+	for _, quer := range []string{"\n80,29/09/2003,6 7 8 9 10 11 12 13 14 15 16 17 18 19 20,0:0.00 10:2.50 20:5.00 30:7.50 40:10.00\n", "\n80,29/09/2003,21 22 23 24 25 26,0:0.00 10:2.50 20:5.00\n</script>"} {
 		if !strings.Contains(html, quer) {
 			t.Fatalf("faltou na página: %q", quer)
 		}
@@ -159,5 +170,39 @@ func TestPlanilha(t *testing.T) {
 	servidor(t, 80, false, false)
 	if _, err := rodar(t.TempDir(), planilhaDe(t, megasena), false); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestCompletaPremiosDaVersaoAnterior(t *testing.T) {
+	for _, espelhoOK := range []bool{true, false} {
+		servidor(t, 80, true, espelhoOK)
+		texto := ""
+		for n := 1; n <= 80; n++ {
+			texto += fmt.Sprintf("%d,29/09/2003,%s\n", n, strings.Join(dezenas(megasena, n), " "))
+		}
+		h, err := megasena.lerHistorico(texto)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := megasena.atualizar(h); err != nil {
+			t.Fatal(err)
+		}
+		quer := 0
+		if !espelhoOK {
+			quer = 30 // sem a fonte alternativa, completa só os recentes
+		}
+		if n := len(h.semPremios()); n > quer {
+			t.Fatalf("espelho=%v: %d concursos sem prêmios", espelhoOK, n)
+		}
+		de, err := megasena.lerHistorico(h.texto())
+		if err != nil || de.texto() != h.texto() {
+			t.Fatal("o histórico não sobrevive a gravar e ler:", err)
+		}
+	}
+}
+
+func TestApuracaoPendente(t *testing.T) {
+	if c := megasena.comPremios(concurso{}, make([]premio, 3)); c.premios != nil {
+		t.Fatal("aceitou apuração zerada")
 	}
 }

@@ -31,11 +31,12 @@ var pagina string
 type loteria struct {
 	id, nome, arquivo  string
 	sorteadas, dezenas int // quantas saem e quantas há no volante
+	faixas             int // faixas de prêmio, da maior para a menor
 }
 
 var (
-	lotofacil = loteria{"lotofacil", "Lotofácil", "resultados.csv", 15, 25}
-	megasena  = loteria{"megasena", "Mega-Sena", "megasena.csv", 6, 60}
+	lotofacil = loteria{"lotofacil", "Lotofácil", "resultados.csv", 15, 25, 5}
+	megasena  = loteria{"megasena", "Mega-Sena", "megasena.csv", 6, 60, 3}
 	loterias  = []loteria{lotofacil, megasena}
 )
 
@@ -54,6 +55,29 @@ type concurso struct {
 	n       int
 	data    string
 	dezenas []int
+	premios []premio // vazio enquanto a apuração não sai
+}
+
+// premio é uma faixa: quantos ganharam e quanto cada um recebeu.
+type premio struct {
+	ganhadores int
+	valor      float64
+}
+
+// comPremios guarda as faixas só se a apuração estiver completa: logo depois do
+// sorteio, elas ainda vêm vazias ou zeradas.
+func (l loteria) comPremios(c concurso, ps []premio) concurso {
+	soma := 0
+	for _, p := range ps {
+		if p.ganhadores < 0 || p.valor < 0 {
+			return c
+		}
+		soma += p.ganhadores
+	}
+	if len(ps) == l.faixas && soma > 0 {
+		c.premios = ps
+	}
+	return c
 }
 
 type historico map[int]concurso
@@ -91,12 +115,17 @@ func (h historico) numeros() []int {
 	return ns
 }
 
-// texto grava uma linha por concurso: número,data,dezenas separadas por espaço.
+// texto grava uma linha por concurso: número,data,dezenas,prêmios. Dezenas e
+// prêmios (ganhadores:valor, da maior faixa para a menor) vão separados por espaço.
 func (h historico) texto() string {
 	var b strings.Builder
 	for _, n := range h.numeros() {
 		c := h[n]
-		fmt.Fprintf(&b, "%d,%s,%s\n", c.n, c.data, strings.Trim(fmt.Sprint(c.dezenas), "[]"))
+		var ps []string
+		for _, p := range c.premios {
+			ps = append(ps, fmt.Sprintf("%d:%.2f", p.ganhadores, p.valor))
+		}
+		fmt.Fprintf(&b, "%d,%s,%s,%s\n", c.n, c.data, strings.Trim(fmt.Sprint(c.dezenas), "[]"), strings.Join(ps, " "))
 	}
 	return b.String()
 }
@@ -108,13 +137,24 @@ func (l loteria) lerHistorico(texto string) (historico, error) {
 			continue
 		}
 		p := strings.Split(linha, ",")
-		if len(p) != 3 {
+		if len(p) != 3 && len(p) != 4 { // até a versão anterior não havia prêmios
 			return nil, fmt.Errorf("linha inválida: %q", linha)
 		}
 		n, _ := strconv.Atoi(p[0])
 		c, err := l.novoConcurso(n, p[1], strings.Fields(p[2]))
 		if err != nil {
 			return nil, err
+		}
+		if len(p) == 4 {
+			var ps []premio
+			for _, t := range strings.Fields(p[3]) {
+				var x premio
+				if _, err := fmt.Sscanf(t, "%d:%f", &x.ganhadores, &x.valor); err != nil {
+					return nil, fmt.Errorf("prêmio inválido: %q", t)
+				}
+				ps = append(ps, x)
+			}
+			c = l.comPremios(c, ps)
 		}
 		h[n] = c
 	}
@@ -156,11 +196,22 @@ func (l loteria) daCaixa(url string) (concurso, error) {
 		Numero       int      `json:"numero"`
 		DataApuracao string   `json:"dataApuracao"`
 		ListaDezenas []string `json:"listaDezenas"`
+		Rateio       []struct {
+			Faixa      int     `json:"faixa"`
+			Ganhadores int     `json:"numeroDeGanhadores"`
+			Valor      float64 `json:"valorPremio"`
+		} `json:"listaRateioPremio"`
 	}
 	if err := baixar(url, &j); err != nil {
 		return concurso{}, err
 	}
-	return l.novoConcurso(j.Numero, j.DataApuracao, j.ListaDezenas)
+	c, err := l.novoConcurso(j.Numero, j.DataApuracao, j.ListaDezenas)
+	sort.Slice(j.Rateio, func(a, b int) bool { return j.Rateio[a].Faixa < j.Rateio[b].Faixa })
+	var ps []premio
+	for _, x := range j.Rateio {
+		ps = append(ps, premio{x.Ganhadores, x.Valor})
+	}
+	return l.comPremios(c, ps), err
 }
 
 func (l loteria) doEspelho(h historico) error {
@@ -168,6 +219,11 @@ func (l loteria) doEspelho(h historico) error {
 		Concurso int      `json:"concurso"`
 		Data     string   `json:"data"`
 		Dezenas  []string `json:"dezenas"`
+		Premios  []struct {
+			Faixa      int     `json:"faixa"`
+			Ganhadores int     `json:"ganhadores"`
+			Valor      float64 `json:"valorPremio"`
+		} `json:"premiacoes"`
 	}
 	if err := baixar(espelho+l.id, &js); err != nil {
 		return err
@@ -177,8 +233,17 @@ func (l loteria) doEspelho(h historico) error {
 		if err != nil {
 			continue // o que vier errado é buscado depois na Caixa
 		}
-		if _, tem := h[c.n]; !tem {
+		sort.Slice(j.Premios, func(a, b int) bool { return j.Premios[a].Faixa < j.Premios[b].Faixa })
+		var ps []premio
+		for _, x := range j.Premios {
+			ps = append(ps, premio{x.Ganhadores, x.Valor})
+		}
+		c = l.comPremios(c, ps)
+		if antigo, tem := h[c.n]; !tem {
 			h[c.n] = c
+		} else if antigo.premios == nil {
+			antigo.premios = c.premios
+			h[c.n] = antigo
 		}
 	}
 	return nil
@@ -187,6 +252,15 @@ func (l loteria) doEspelho(h historico) error {
 func (h historico) faltam(ate int) (ns []int) {
 	for n := 1; n < ate; n++ {
 		if _, tem := h[n]; !tem {
+			ns = append(ns, n)
+		}
+	}
+	return ns
+}
+
+func (h historico) semPremios() (ns []int) {
+	for _, n := range h.numeros() {
+		if h[n].premios == nil {
 			ns = append(ns, n)
 		}
 	}
@@ -203,11 +277,14 @@ func (l loteria) atualizar(h historico) error {
 		}
 		return nil
 	}
-	if len(h.faltam(ultimo.n)) > 50 {
+	if len(h.faltam(ultimo.n))+len(h.semPremios()) > 50 {
 		informar("Baixando o histórico completo...")
 		if err := l.doEspelho(h); err != nil {
 			informar("Fonte alternativa fora do ar. Baixando um a um da Caixa, pode demorar.")
 		}
+	}
+	if ultimo.premios == nil {
+		ultimo.premios = h[ultimo.n].premios
 	}
 	h[ultimo.n] = ultimo // a Caixa prevalece
 	faltam := h.faltam(ultimo.n)
@@ -220,6 +297,21 @@ func (l loteria) atualizar(h historico) error {
 		if (i+1)%50 == 0 {
 			informar(fmt.Sprintf("%s: %d de %d concursos.", l.nome, i+1, len(faltam)))
 		}
+	}
+	// Prêmios de concursos antigos vêm da fonte alternativa; um a um, só os recentes.
+	pendentes := h.semPremios()
+	if len(pendentes) > 50 {
+		pendentes = pendentes[len(pendentes)-50:]
+	}
+	for _, n := range pendentes {
+		if n == ultimo.n {
+			continue // acabou de ser lido: a apuração ainda não saiu
+		}
+		c, err := l.daCaixa(fmt.Sprintf("%s%s/%d", caixa, l.id, n))
+		if err != nil {
+			return fmt.Errorf("prêmios do concurso %d: %w", n, err)
+		}
+		h[n] = c
 	}
 	return nil
 }
@@ -287,6 +379,8 @@ type estado struct {
 	Msg    string `json:"msg"`
 	Erro   string `json:"erro,omitempty"`
 	Total  int    `json:"total"`
+	// Premios conta os concursos com prêmios, para a tela saber se há algo novo.
+	Premios int `json:"premios"`
 }
 
 func (e estado) gravar(pasta string) error {
@@ -315,6 +409,7 @@ func (l loteria) completar(pasta string, h, importados historico) error {
 	var erro error
 	if importados != nil {
 		for n, c := range importados {
+			c.premios = h[n].premios // a planilha é lida só pelas dezenas
 			h[n] = c
 		}
 	} else {
@@ -394,6 +489,7 @@ func rodar(pasta, planilha string, abrirPagina bool) (naTela bool, err error) {
 			falhas = append(falhas, l.nome+": não consegui atualizar tudo.")
 		}
 		e.Total += len(hs[l.id])
+		e.Premios += len(hs[l.id]) - len(hs[l.id].semPremios())
 	}
 	if e.Total == 0 {
 		err = errors.New("Verifique a internet e abra o programa de novo. Se continuar, baixe a planilha de resultados no site da Caixa e arraste o arquivo para cima do programa.")

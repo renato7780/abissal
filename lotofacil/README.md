@@ -4,7 +4,7 @@ Programa para Windows que monta palpites com as dezenas que mais saíram na Loto
 
 ## Usar
 
-Abra `PalpitesLoterias.exe`. Ele abre em uma janela própria (usa o Edge ou o Chrome do computador) e baixa os resultados que faltam. O menu à esquerda troca de loteria e de tela. Clique nas dezenas do volante para montar o seu jogo. Sem internet, usa o histórico da última vez.
+Abra `PalpitesLoterias.exe`. Ele abre em uma janela própria (usa o Edge ou o Chrome do computador) e baixa os resultados que faltam. O menu à esquerda troca de loteria e de tela. Em **Ganhadores** ficam todos os concursos, com o número de ganhadores e o valor de cada faixa. Clique nas dezenas do volante para montar o seu jogo. Sem internet, usa o histórico da última vez.
 
 O programa não tem assinatura paga. Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações** e em **Executar assim mesmo**.
 

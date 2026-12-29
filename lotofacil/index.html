@@ -33,13 +33,14 @@ p{margin:0 0 16px;max-width:68ch}.mut,small{color:var(--mut)}small{font-size:14p
 ol{list-style:none;padding:0;margin:16px 0;display:grid;gap:10px}li{background:var(--caixa);border-radius:14px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}li small{width:58px}
 .n{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;border:1px solid var(--linha);font-size:14px;color:var(--mut);margin:0 3px 3px 0}.n.on{background:var(--luz);border-color:var(--luz);color:var(--escuro);font-weight:700}
 table{border-collapse:collapse;width:100%;margin:8px 0 16px}th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--linha);vertical-align:top}th{color:var(--mut);font-weight:600;font-size:14px}
+summary{cursor:pointer;color:var(--mut);font-size:14px;padding:6px 0;width:max-content}dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0;font-size:14px}dd{margin:0}
 #abrindo{position:fixed;inset:0;background:var(--menu);display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;z-index:9}#abrindo div{display:flex;gap:12px;margin-bottom:28px}#abrindo i{width:40px;height:40px;border-radius:50%;background:var(--luz);box-shadow:inset -4px -5px 0 #e2a91c;animation:pula 1s infinite alternate ease-in-out}#abrindo i:nth-child(2){animation-delay:.2s}#abrindo i:nth-child(3){animation-delay:.4s}#abrindo.erro i{animation:none;opacity:.35}
 @keyframes pula{to{transform:translateY(-18px)}}@media(prefers-reduced-motion:reduce){#abrindo i{animation:none}}
-@media(max-width:760px){body{display:block;height:auto}aside{padding:12px;gap:10px}.jogos{grid-template-columns:1fr 1fr}nav{display:flex;flex-wrap:wrap;gap:4px}nav button{padding:8px 11px}main{overflow:visible;padding:22px 16px}.duas{grid-template-columns:minmax(0,1fr)}.n{width:29px;height:29px;font-size:13px}}
+@media(max-width:760px){body{display:block;height:auto}aside{padding:12px;gap:10px}.jogos{grid-template-columns:1fr 1fr}nav{display:flex;flex-wrap:wrap;gap:4px}nav button{padding:8px 11px}main{overflow:visible;padding:22px 16px}.duas{grid-template-columns:minmax(0,1fr)}.n{width:29px;height:29px;font-size:13px}.nums strong{font-size:33px}[data-tela=ganhadores] thead{display:none}#ganLista tr{display:grid;grid-template-columns:auto 1fr;border-bottom:1px solid var(--linha);padding:10px 0}#ganLista td{border:0;padding:2px 0}#ganLista td:nth-child(2){grid-area:2/1/3/3}#ganLista td:last-child{text-align:right}}
 </style></head><body>
 <aside>
 <div class="jogos" role="group" aria-label="Loteria"><button data-j="lotofacil">Lotofácil</button><button data-j="megasena">Mega-Sena</button></div>
-<nav aria-label="Telas"><button data-v="palpite">Palpite</button><button data-v="gerar">Gerar jogos</button><button data-v="numeros">Mais saíram</button><button data-v="pesquisa">Pesquisar</button><button data-v="maximos-v">Pontos máximos</button><button data-v="registrar">Registrar</button></nav>
+<nav aria-label="Telas"><button data-v="palpite">Palpite</button><button data-v="gerar">Gerar jogos</button><button data-v="numeros">Mais saíram</button><button data-v="ganhadores">Ganhadores</button><button data-v="pesquisa">Pesquisar</button><button data-v="maximos-v">Pontos máximos</button><button data-v="registrar">Registrar</button></nav>
 <div id="estado"><span id="base"></span><br><span id="situacao" role="status"></span><button id="recarregar" hidden>Mostrar novos</button></div>
 </aside>
 <main>
@@ -53,9 +54,12 @@ table{border-collapse:collapse;width:100%;margin:8px 0 16px}th,td{text-align:lef
 <div class="linha"><label style="width:120px">Quantidade<input id="qtd" type="number" min="1" max="50" value="5" inputmode="numeric"></label><button id="gerar" class="p">Gerar jogos</button><button id="pdfJogos">Salvar em PDF</button><button id="copiarJogos">Copiar jogos</button></div><ol id="jogos"></ol></section>
 <section data-tela="numeros"><h1>Dezenas que mais saíram</h1><p class="mut" id="legenda"></p><div id="ranking"></div>
 <h2>O método teria funcionado?</h2><p id="testeTxt"></p><div class="nums" id="teste"></div></section>
+<section data-tela="ganhadores"><h1>Ganhadores e prêmios</h1><p id="ganTxt"></p><div class="nums" id="ganNums"></div>
+<div class="linha"><label style="flex:1 1 190px">Mostrar<select id="ganFiltro"><option value="">todos os concursos</option><option value="com" id="ganCom"></option><option value="sem">só acumulados</option></select></label><label style="flex:1 1 170px">Ordem<select id="ganOrdem"><option value="n">mais recentes</option><option value="v">maior prêmio</option><option value="g">mais ganhadores</option></select></label><label style="flex:1 1 150px">Concurso ou data<input id="ganBusca" autocomplete="off" placeholder="3000 ou 12/2026"></label></div>
+<p id="ganQtd" role="status"></p><table><thead><tr><th>Concurso</th><th>Dezenas sorteadas</th><th id="ganCol"></th></tr></thead><tbody id="ganLista"></tbody></table><button id="ganMais">Mostrar mais</button></section>
 <section data-tela="pesquisa"><h1>Pesquisar todos os concursos</h1><p>Começa com as dezenas marcadas no volante. Troque pelas suas ou procure um concurso.</p>
 <div class="linha"><label style="flex:2 1 260px">Dezenas<input id="buscaDez" autocomplete="off"></label><label style="flex:1 1 160px">Concurso ou data<input id="buscaConc" autocomplete="off" placeholder="3000 ou 12/2026"></label><label style="flex:1 1 130px">Pontos<select id="buscaPts"></select></label></div>
-<p id="buscaTxt" role="status"></p><table><thead><tr><th>Concurso</th><th>Dezenas sorteadas</th><th>Acertos</th></tr></thead><tbody id="achados"></tbody></table><button id="mais">Mostrar mais</button></section>
+<p id="buscaTxt" role="status"></p><table><thead><tr><th>Concurso</th><th>Dezenas sorteadas</th><th>Acertos e prêmio</th></tr></thead><tbody id="achados"></tbody></table><button id="mais">Mostrar mais</button></section>
 <section data-tela="maximos-v"><h1 id="maxTit"></h1><p id="maxTxt"></p><table><thead><tr><th>Dezenas no jogo</th><th>Concursos</th><th>Esperado ao acaso</th></tr></thead><tbody id="maximos"></tbody></table></section>
 <section data-tela="registrar"><h1>Registrar um concurso</h1><p>Digite o próximo resultado se ele ainda não foi baixado. Fica salvo só neste computador.</p>
 <label id="rotulo" for="novo"></label><input id="novo" autocomplete="off" style="width:100%;max-width:560px;margin-top:4px"><div class="linha"><button id="somar" class="p">Registrar</button><button id="desfazer">Desfazer último registro</button></div><p id="aviso" role="status"></p></section>
@@ -70,7 +74,7 @@ const JOGOS={
   lotofacil:{nome:'Lotofácil',total:25,sai:15,max:20,premio:11,chave:'lf',ex:'1 3 4 5 8 10 11 13 14 17 18 20 22 24 25'},
   megasena:{nome:'Mega-Sena',total:60,sai:6,max:20,premio:4,chave:'ms',ex:'4 17 23 35 42 58'}};
 const lerDezenas=(J,t)=>{const d=(t.match(/\d+/g)||[]).map(Number).sort((a,b)=>a-b);return d.length===J.sai&&new Set(d).size===J.sai&&d[0]>=1&&d.at(-1)<=J.total?d:null};
-const lerDados=(J,t)=>t.trim().split('\n').filter(Boolean).map(l=>{const[n,data,d]=l.split(',');return{n:+n,data,d:lerDezenas(J,d)}});
+const lerDados=(J,t)=>t.trim().split('\n').filter(Boolean).map(l=>{const[n,data,d,p]=l.split(',');return{n:+n,data,d:lerDezenas(J,d),p:p?p.split(' ').map(x=>{const[g,v]=x.split(':');return{g:+g,v:+v}}):null}});
 // Ranking por frequência; no empate, vale a que saiu mais recentemente.
 function ranking(J,s,janela,fim=s.length){
   const ini=janela?Math.max(0,fim-janela):0,f=Array(J.total+1).fill(0),u=Array(J.total+1).fill(-1);
@@ -114,17 +118,18 @@ function montarPDF({titulo,linhas,jogos,cor}){
 </script>
 <script>{
 const $=i=>document.getElementById(i),todos=(q,f)=>document.querySelectorAll(q).forEach(f),dd=x=>String(x).padStart(2,'0'),fmt=(v,c=0)=>v.toLocaleString('pt-BR',{minimumFractionDigits:c,maximumFractionDigits:c}),pl=(n,a,b)=>n===1?a:b;
+const reais=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const bola=(x,on)=>`<span class="n ${on?'on':''}">${dd(x)}</span>`;
 const guarda={ler(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},pôr(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const base=Object.fromEntries(Object.entries(JOGOS).map(([i,J])=>[i,lerDados(J,$('dados-'+i).textContent)]));
-const total=Object.values(base).reduce((n,b)=>n+b.length,0);
+const total=Object.values(base).reduce((n,b)=>n+b.length,0),premiados=Object.values(base).reduce((n,b)=>n+b.filter(c=>c.p).length,0);
 // marcadas: dezenas acesas no volante; começa no palpite e a pessoa pode mudar.
-let J,id,oficiais,meus,s,r,k,j,marcadas=[],jogos=[],limite=10,mexeu=false;
+let J,id,oficiais,meus,s,r,k,j,marcadas=[],jogos=[],limite=10,ganLimite=10,mexeu=false;
 function ver(v){todos('[data-tela]',e=>e.hidden=e.dataset.tela!==v);todos('[data-v]',b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));document.querySelector('main').scrollTop=0}
 function trocar(i){
   id=JOGOS[i]?i:'lotofacil';J=JOGOS[id];oficiais=base[id];const u=oficiais.at(-1)?.n||0,pref=guarda.ler(J.chave+'-pref')||{};
   meus=(guarda.ler(J.chave+'-registros')||[]).filter(m=>m.n>u);guarda.pôr('jogo',id);document.documentElement.dataset.jogo=id;
-  $('aviso').textContent='';$('novo').value='';$('buscaConc').value='';$('novo').placeholder=J.ex;
+  $('aviso').textContent='';$('novo').value='';$('buscaConc').value='';$('ganBusca').value='';$('ganCom').textContent=`só com ganhador de ${J.sai} pontos`;$('ganCol').textContent=`Prêmio de ${J.sai} pontos`;$('novo').placeholder=J.ex;
   todos('[data-j]',b=>b.setAttribute('aria-pressed',b.dataset.j===id));
   $('tam').innerHTML=Array.from({length:J.max-J.sai+1},(_,i)=>`<option>${J.sai+i}</option>`).join('');
   $('buscaPts').innerHTML='<option value="">todos</option>'+Array.from({length:J.sai-J.premio+1},(_,i)=>`<option value="${J.sai-i}">${J.sai-i} pontos</option>`).join('');
@@ -144,7 +149,7 @@ function tela(){
   $('maximos').innerHTML=Array.from({length:J.max-J.sai+1},(_,i)=>J.sai+i).map(q=>{const e=s.length*chance(J,q,J.sai);return`<tr><td>${q}</td><td>${fmt(pesquisar(s,palpite(r,q),'').filter(c=>c.h===J.sai).length)}</td><td>${e<.01?'menos de 0,01':fmt(e,e<1?2:1)}</td></tr>`}).join('');
   $('rotulo').textContent=`Dezenas do concurso ${(u?.n||0)+1}`;$('desfazer').hidden=!meus.length;
   $('volante').innerHTML=Array.from({length:J.total},(_,i)=>`<button data-n="${i+1}">${dd(i+1)}</button>`).join('');
-  marcar(p);gerar()}
+  marcar(p);gerar();ganLimite=10;ganhadores()}
 function marcar(d){
   marcadas=[...d].sort((a,b)=>a-b);const on=new Set(marcadas),n=marcadas.length,ok=n>=J.sai&&n<=J.max,igual=s.length>0&&palpite(r,k).join()===marcadas.join();
   todos('[data-n]',b=>b.setAttribute('aria-pressed',on.has(+b.dataset.n)));
@@ -158,8 +163,19 @@ function gerar(){const q=Math.min(50,Math.max(1,Math.floor(+$('qtd').value)||1))
 function buscar(){
   const dez=[...new Set(($('buscaDez').value.match(/\d+/g)||[]).map(Number))],ruim=dez.some(x=>x<1||x>J.total),t=ruim?[]:pesquisar(s,dez,$('buscaConc').value),pts=+$('buscaPts').value,a=pts?t.filter(c=>c.h===pts):t,m=t[0]?.h||0,q=t.filter(c=>c.h===m).length;
   $('buscaTxt').textContent=ruim?`As dezenas da ${J.nome} vão de 1 a ${J.total}.`:!t.length?'Nenhum concurso encontrado.':`${fmt(t.length)} ${pl(t.length,'concurso pesquisado','concursos pesquisados')}.`+(pts?` Com ${pts} pontos: ${a.length?fmt(a.length):'nenhum'}.`:'')+(dez.length?` Melhor resultado: ${m} ${pl(m,'acerto','acertos')}, em ${fmt(q)} ${pl(q,'concurso','concursos')}.`:'');
-  const on=new Set(dez);$('achados').innerHTML=a.slice(0,limite).map(c=>`<tr><td>${c.n}<br><small>${c.data||'registrado'}</small></td><td>${c.d.map(x=>bola(x,on.has(x))).join('')}</td><td>${dez.length?c.h:''}</td></tr>`).join('');
+  const on=new Set(dez);$('achados').innerHTML=a.slice(0,limite).map(c=>`<tr><td>${c.n}<br><small>${c.data||'registrado'}</small></td><td>${c.d.map(x=>bola(x,on.has(x))).join('')}</td><td>${dez.length?c.h:''}${dez.length&&c.p&&c.h>=J.premio?`<br><small>${faixa(c.p[J.sai-c.h])}</small>`:''}</td></tr>`).join('');
   $('mais').hidden=a.length<=limite}
+// Texto de uma faixa de prêmio: quanto cada um recebeu e quantos foram.
+const faixa=f=>f.g?`${reais(f.v)}<br>${fmt(f.g)} ${pl(f.g,'ganhador','ganhadores')}`:'sem ganhador';
+function ganhadores(){
+  const cp=s.filter(c=>c.p),com=cp.filter(c=>c.p[0].g),maior=com.reduce((a,c)=>!a||c.p[0].v>a.p[0].v?c:a,null),f=$('ganFiltro').value,o=$('ganOrdem').value;
+  $('ganTxt').textContent=cp.length?`Quem ganhou de verdade em cada concurso. O valor é o que cada ganhador recebeu na época, sem correção pela inflação.`:'Os prêmios aparecem depois que o programa baixar os resultados pela internet.';
+  $('ganNums').innerHTML=maior?`<div><strong>${fmt(com.length)}</strong>concursos com ganhador de ${J.sai} pontos<br><small>${fmt(cp.length-com.length)} acumularam</small></div><div><strong>${fmt(com.reduce((n,c)=>n+c.p[0].g,0))}</strong>ganhadores de ${J.sai} pontos<br><small>em ${fmt(cp.length)} concursos</small></div><div><strong>${reais(maior.p[0].v)}</strong>maior prêmio por ganhador<br><small>concurso ${maior.n}, de ${maior.data}</small></div>`:'';
+  const a=pesquisar(s,[],$('ganBusca').value).filter(c=>!f||c.p&&(f==='com')===c.p[0].g>0);
+  if(o!=='n')a.sort((x,y)=>(y.p?.[0][o]??-1)-(x.p?.[0][o]??-1)||y.n-x.n);
+  $('ganQtd').textContent=a.length?`${fmt(a.length)} ${pl(a.length,'concurso','concursos')}.`:'Nenhum concurso encontrado.';
+  $('ganLista').innerHTML=a.slice(0,ganLimite).map(c=>`<tr><td>${c.n}<br><small>${c.data||'registrado'}</small></td><td>${c.d.map(x=>bola(x,1)).join('')}${c.p?`<details><summary>Outros prêmios</summary><dl>${c.p.slice(1).map((x,i)=>`<dt>${J.sai-1-i} pontos</dt><dd>${faixa(x).replace('<br>',', ')}</dd>`).join('')}</dl></details>`:''}</td><td>${!c.p?'<small>ainda sem apuração</small>':c.p[0].g?`<b>${reais(c.p[0].v)}</b><br><small>${fmt(c.p[0].g)} ${pl(c.p[0].g,'ganhador','ganhadores')}</small>`:'Acumulou'}</td></tr>`).join('');
+  $('ganMais').hidden=a.length<=ganLimite}
 function salvarPDF(lista,origem){
   if(!s.length||!lista.length)return;
   const h=new Date(),u=s.at(-1),iso=[h.getFullYear(),dd(h.getMonth()+1),dd(h.getDate())].join('-');
@@ -176,6 +192,7 @@ $('voltar').onclick=()=>marcar(palpite(r,k));
 $('pdf').onclick=()=>salvarPDF([marcadas],$('voltar').hidden?origem():'Dezenas escolhidas por você.');$('pdfJogos').onclick=()=>salvarPDF(jogos,origem());
 $('copiar').onclick=e=>copiar(marcadas.map(dd).join(' '),e.target);$('copiarJogos').onclick=e=>copiar(jogos.map(g=>g.map(dd).join(' ')).join('\n'),e.target);
 $('gerar').onclick=gerar;for(const i of['buscaDez','buscaConc','buscaPts'])$(i).oninput=()=>{limite=10;buscar()};$('mais').onclick=()=>{limite+=50;buscar()};
+for(const i of['ganFiltro','ganOrdem','ganBusca'])$(i).oninput=()=>{ganLimite=10;ganhadores()};$('ganMais').onclick=()=>{ganLimite+=50;ganhadores()};
 $('somar').onclick=()=>{const d=lerDezenas(J,$('novo').value);if(!d){$('aviso').textContent=`Digite ${J.sai} dezenas diferentes, de 1 a ${J.total}.`;return}
   const n=(s.at(-1)?.n||0)+1,p=new Set(marcadas),h=d.filter(x=>p.has(x)).length;meus.push({n,data:'',d});guarda.pôr(J.chave+'-registros',meus);$('novo').value='';tela();$('aviso').textContent=`Concurso ${n} registrado. O jogo do volante teria feito ${h} ${pl(h,'acerto','acertos')}.`};
 $('desfazer').onclick=()=>{const m=meus.pop();guarda.pôr(J.chave+'-registros',meus);tela();$('aviso').textContent=`Registro do concurso ${m.n} removido.`};
@@ -190,7 +207,7 @@ window.receberEstado=e=>{
   if(!e.pronto){parado=texto===ultimoTexto?parado+1:0;ultimoTexto=texto;
     if(parado<400)espera=setTimeout(lerEstado,700);else{$('situacao').textContent='A atualização parou. Abra o programa de novo.';if(!total)falhou('A atualização parou. Abra o programa de novo.')}return}
   let ja=true;try{ja=sessionStorage.getItem('recarga')===e.id;sessionStorage.setItem('recarga',e.id)}catch{}
-  if(e.total>total&&!ja){if(mexeu&&total)$('recarregar').hidden=false;else location.reload()}
+  if((e.total>total||e.premios>premiados)&&!ja){if(mexeu&&total)$('recarregar').hidden=false;else location.reload()}
   else if(!total)falhou(e.erro||'Abra o programa de novo com internet.')};
 function lerEstado(){const c=document.createElement('script');c.src='estado.js?'+Date.now();c.onload=()=>c.remove();c.onerror=()=>{c.remove();if(!total){$('abrindo').hidden=false;falhou('Abra pelo programa Palpites das Loterias.')}};document.head.append(c)}
 lerEstado()}</script></body></html>
