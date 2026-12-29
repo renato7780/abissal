@@ -8,6 +8,8 @@ Abra `PalpitesLoterias.exe`. Ele baixa os resultados que faltam e abre os palpit
 
 O programa não tem assinatura paga. Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações** e em **Executar assim mesmo**.
 
+**Salvar em PDF** grava o palpite ou os jogos gerados na pasta de downloads do navegador. **Pesquisar em todos os concursos** mostra quando as dezenas escolhidas já saíram.
+
 Se o download falhar, baixe a planilha de resultados da Lotofácil ou da Mega-Sena no site da Caixa e arraste o arquivo para cima do programa.
 
 O histórico fica em `%APPDATA%\PalpitesLotofacil`.
