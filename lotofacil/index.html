@@ -1,76 +1,83 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
-<title>Palpites da Lotofácil</title>
-<meta name="claude:search" content="Gerador de palpites da Lotofácil a partir das dezenas que mais saíram. A pessoa escolhe o período e o tamanho do jogo, vê o volante marcado, gera variações, copia os jogos e registra concursos novos. Mostra o ranking das 25 dezenas e um teste do método nos concursos passados. Visual roxo de volante de loteria.">
+<title>Palpites das loterias</title>
+<meta name="claude:search" content="Gerador de palpites da Lotofácil e da Mega-Sena a partir das dezenas que mais saíram. A pessoa escolhe a loteria, o período e o tamanho do jogo, vê o volante marcado, gera variações, copia os jogos e registra concursos novos. Mostra o ranking das dezenas e um teste do método nos concursos passados. Visual de volante, roxo na Lotofácil e verde na Mega-Sena.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#1c0a1d);--ink:light-dark(#2a0b2b,#f8eaf8);--mut:light-dark(#6d516e,#c9aeca);--rule:light-dark(#ead9ea,#452746);--roxo:light-dark(#930089,#d86bd0);--apagado:light-dark(#d3b4d1,#6b4169)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1c0a1d);--ink:light-dark(#2a0b2b,#f8eaf8);--mut:light-dark(#6d516e,#c9aeca);--rule:light-dark(#ead9ea,#452746);--topo:#7a0072;--cor:#930089;--barra:light-dark(#930089,#d86bd0);--apagado:light-dark(#d3b4d1,#6b4169)}
+:root[data-jogo=megasena]{--bg:light-dark(#fff,#081a12);--ink:light-dark(#06281a,#e8f7ef);--mut:light-dark(#4c6a5b,#a6c9b7);--rule:light-dark(#d5e8dd,#1d4231);--topo:#075c3a;--cor:#0b7a4b;--barra:light-dark(#0b7a4b,#4cc98d);--apagado:light-dark(#aed3c0,#2f5e48)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.in{max-width:1080px;margin:auto}
-.top{background:#7a0072;color:#fff}
+.top{background:var(--topo);color:#fff}
 h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0 0 8px;font-weight:800}
 h2{font-size:26px;line-height:1.15;margin:0 0 8px}p{margin:0 0 14px;max-width:66ch}
 .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px 48px;align-items:start}
 #volante{background:#fff;padding:18px;border-radius:14px;display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-width:440px}
-#volante span{display:grid;place-items:center;aspect-ratio:1.25;border:2px solid #d9b8d6;border-radius:8px;color:#6d516e;font-weight:600;font-size:20px}
-#volante .on{background:#930089;border-color:#930089;color:#fff;font-weight:800}
+#volante span{display:grid;place-items:center;aspect-ratio:1.25;border:2px solid #cfc3cf;border-radius:8px;color:#5d525d;font-weight:600;font-size:20px}
+[data-jogo=megasena] #volante{grid-template-columns:repeat(10,1fr);gap:5px;padding:14px;max-width:none}[data-jogo=megasena] #volante span{aspect-ratio:1;font-size:clamp(13px,1.6vw,17px);border-width:1px;border-radius:6px}
+#volante .on,[data-jogo=megasena] #volante .on{background:var(--cor);border-color:var(--cor);color:#fff;font-weight:800}
 label{display:block;font-weight:600;margin-bottom:14px}
 select,input,button{font:inherit;min-height:44px;border-radius:8px;border:1px solid var(--apagado);background:var(--bg);color:var(--ink);padding:8px 12px;width:100%;margin-top:4px}
-button{width:auto;cursor:pointer;font-weight:600;background:#930089;color:#fff;border-color:#930089}
-.top button{background:#fff;color:#7a0072;border-color:#fff}
+button{width:auto;cursor:pointer;font-weight:600;background:var(--cor);color:#fff;border-color:var(--cor)}
+.top button{background:#fff;color:var(--topo);border-color:#fff}.abas{display:flex;gap:8px;margin-bottom:22px}.abas button[aria-pressed=false]{background:transparent;color:#fff}
 :focus-visible{outline:3px solid #ff9e1b;outline-offset:2px}
 .b{display:grid;grid-template-columns:28px 1fr 104px;gap:10px;align-items:center;min-height:26px}
-.b b{text-align:right}.b i{display:block;height:14px;border-radius:0 4px 4px 0;background:var(--apagado)}.b.on i{background:var(--roxo)}
+.b b{text-align:right}.b i{display:block;height:14px;border-radius:0 4px 4px 0;background:var(--apagado)}.b.on i{background:var(--barra)}#ranking{columns:290px;column-gap:48px}.b{break-inside:avoid}
 .b small{font-size:14px;color:var(--mut)}
 .mut{color:var(--mut)}.nums{display:flex;flex-wrap:wrap;gap:12px 40px;margin:18px 0}.nums strong{display:block;font-size:34px;line-height:1.1}
 ol{padding-left:28px;margin:16px 0}li{padding:9px 0;border-bottom:1px solid var(--rule);font-weight:600;word-spacing:.25em}
 .linha{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.linha label{flex:0 1 150px;margin:0}hr{border:0;border-top:1px solid var(--rule);margin:0}
 </style></head><body>
 <div class="top band"><div class="in">
-<h1>Palpites da Lotofácil</h1><p id="base"></p>
+<div class="abas" role="group" aria-label="Loteria"><button data-j="lotofacil">Lotofácil</button><button data-j="megasena">Mega-Sena</button></div>
+<h1 id="titulo">Palpites da Lotofácil</h1><p id="base"></p>
 <div class="g"><div id="volante" role="img"></div>
 <div><label>Contar as dezenas que mais saíram em
 <select id="janela"><option value="0">todos os concursos</option><option value="500">últimos 500 concursos</option><option value="100">últimos 100 concursos</option><option value="50">últimos 50 concursos</option><option value="20">últimos 20 concursos</option></select></label>
-<label>Dezenas por jogo<select id="tam"><option>15</option><option>16</option><option>17</option><option>18</option><option>19</option><option>20</option></select></label>
+<label>Dezenas por jogo<select id="tam"></select></label>
 <button id="copiar">Copiar palpite</button> <span id="copiado" role="status"></span>
-<p style="margin-top:18px">A Lotofácil é um sorteio aleatório. Ter saído mais no passado não aumenta a chance de uma dezena sair de novo.</p></div></div>
+<p style="margin-top:18px">O sorteio é aleatório. Ter saído mais no passado não aumenta a chance de uma dezena sair de novo.</p></div></div>
 </div></div>
-<div class="band"><div class="in g">
+<div class="band"><div class="in">
 <section><h2>Ranking das dezenas</h2><p class="mut" id="legenda"></p><div id="ranking"></div></section>
-<section><h2>O método teria funcionado?</h2><p id="testeTxt"></p><div class="nums" id="teste"></div>
-<p class="mut" id="chance"></p></section>
 </div></div><hr>
 <div class="band"><div class="in g">
+<section><h2>O método teria funcionado?</h2><p id="testeTxt"></p><div class="nums" id="teste"></div>
+<p class="mut" id="chance"></p></section>
 <section><h2>Mais jogos</h2><p>Variações sorteadas, com preferência pelas dezenas mais frequentes do período.</p>
 <div class="linha"><label>Quantidade<input id="qtd" type="number" min="1" max="50" value="5" inputmode="numeric"></label><button id="gerar">Gerar jogos</button><button id="copiarJogos">Copiar jogos</button></div>
 <ol id="jogos"></ol></section>
-<section><h2>Registrar um concurso novo</h2><p>Digite as 15 dezenas do próximo resultado. Fica salvo só neste navegador.</p>
-<label id="rotulo" for="novo"></label><input id="novo" inputmode="text" autocomplete="off" placeholder="1 3 4 5 8 10 11 13 14 17 18 20 22 24 25">
+<section><h2>Registrar um concurso novo</h2><p>Digite as dezenas do próximo resultado. Fica salvo só neste navegador.</p>
+<label id="rotulo" for="novo"></label><input id="novo" inputmode="text" autocomplete="off">
 <div class="linha" style="margin-top:12px"><button id="somar">Registrar</button><button id="desfazer">Desfazer último registro</button></div><p id="aviso" role="status" style="margin-top:12px"></p></section>
 </div></div>
-<script id="dados" type="text/plain"></script>
+<script id="dados-lotofacil" type="text/plain"></script>
+<script id="dados-megasena" type="text/plain"></script>
 <script>
 // Cálculos puros (sem tela)
-const DEZENAS=Array.from({length:25},(_,i)=>i+1);
-const lerDezenas=t=>{const d=(t.match(/\d+/g)||[]).map(Number).sort((a,b)=>a-b);return d.length===15&&new Set(d).size===15&&d[0]>=1&&d[14]<=25?d:null};
-const lerDados=t=>t.trim().split('\n').filter(Boolean).map(l=>{const[n,data,d]=l.split(',');return{n:+n,data,d:lerDezenas(d)}});
+// total: dezenas no volante; sai: sorteadas; max: maior aposta; premio: acertos do menor prêmio
+const JOGOS={
+  lotofacil:{nome:'Lotofácil',total:25,sai:15,max:20,premio:11,chave:'lf',ex:'1 3 4 5 8 10 11 13 14 17 18 20 22 24 25'},
+  megasena:{nome:'Mega-Sena',total:60,sai:6,max:20,premio:4,chave:'ms',ex:'4 17 23 35 42 58'}};
+const lerDezenas=(J,t)=>{const d=(t.match(/\d+/g)||[]).map(Number).sort((a,b)=>a-b);return d.length===J.sai&&new Set(d).size===J.sai&&d[0]>=1&&d.at(-1)<=J.total?d:null};
+const lerDados=(J,t)=>t.trim().split('\n').filter(Boolean).map(l=>{const[n,data,d]=l.split(',');return{n:+n,data,d:lerDezenas(J,d)}});
 // Ranking por frequência; no empate, vale a que saiu mais recentemente.
-function ranking(s,janela,fim=s.length){
-  const ini=janela?Math.max(0,fim-janela):0,f=Array(26).fill(0),u=Array(26).fill(-1);
+function ranking(J,s,janela,fim=s.length){
+  const ini=janela?Math.max(0,fim-janela):0,f=Array(J.total+1).fill(0),u=Array(J.total+1).fill(-1);
   for(let i=ini;i<fim;i++)for(const x of s[i].d){f[x]++;u[x]=i}
-  return DEZENAS.map(x=>({x,f:f[x],u:u[x]})).sort((a,b)=>b.f-a.f||b.u-a.u||a.x-b.x)}
+  return Array.from({length:J.total},(_,i)=>i+1).map(x=>({x,f:f[x],u:u[x]})).sort((a,b)=>b.f-a.f||b.u-a.u||a.x-b.x)}
 const palpite=(r,k)=>r.slice(0,k).map(o=>o.x).sort((a,b)=>a-b);
 const comb=(n,k)=>{if(k<0||k>n)return 0;let r=1;for(let i=1;i<=k;i++)r=r*(n-k+i)/i;return Math.round(r)};
-const chance=(k,h)=>comb(15,h)*comb(10,k-h)/comb(25,k);
-const chance11=k=>[11,12,13,14,15].reduce((s,h)=>s+chance(k,h),0);
+const chance=(J,k,h)=>comb(k,h)*comb(J.total-k,J.sai-h)/comb(J.total,J.sai);
+const chancePremio=(J,k)=>{let s=0;for(let h=J.premio;h<=J.sai;h++)s+=chance(J,k,h);return s};
 // Para cada concurso passado, palpita usando só os concursos anteriores a ele.
-function testar(s,janela,k,max=1000){
-  const ini=Math.max(janela||100,s.length-max);let n=0,soma=0,onze=0;
-  for(let i=ini;i<s.length;i++){const p=new Set(palpite(ranking(s,janela,i),k)),h=s[i].d.filter(x=>p.has(x)).length;n++;soma+=h;if(h>=11)onze++}
-  return n?{n,media:soma/n,onze:onze/n}:null}
+function testar(J,s,janela,k,max=3000){
+  const ini=Math.max(janela||100,s.length-max);let n=0,soma=0,premios=0;
+  for(let i=ini;i<s.length;i++){const p=new Set(palpite(ranking(J,s,janela,i),k)),h=s[i].d.filter(x=>p.has(x)).length;n++;soma+=h;if(h>=J.premio)premios++}
+  return n?{n,media:soma/n,premios}:null}
 function variacoes(r,k,q){
   const jogos=new Map(),max=r[0].f||1;
   for(let t=0;jogos.size<q&&t<q*200;t++){
@@ -81,30 +88,37 @@ function variacoes(r,k,q){
 <script>{
 const $=i=>document.getElementById(i),dd=x=>String(x).padStart(2,'0'),fmt=(v,c=0)=>v.toLocaleString('pt-BR',{minimumFractionDigits:c,maximumFractionDigits:c});
 const guarda={ler(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},pôr(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-const oficiais=lerDados($('dados').textContent),ultimoOficial=oficiais.at(-1)?.n||0;
+const base=Object.fromEntries(Object.entries(JOGOS).map(([i,J])=>[i,lerDados(J,$('dados-'+i).textContent)]));
 // Registros manuais que o histórico oficial já cobre são descartados.
-let meus=(guarda.ler('lf-registros')||[]).filter(m=>m.n>ultimoOficial),s,r,k,j,jogos=[];
-const pref=guarda.ler('lf-pref')||{};if(pref.j)$('janela').value=pref.j;if(pref.k)$('tam').value=pref.k;
+let J,id,oficiais,meus,s,r,k,j,jogos=[];
+function trocar(i){
+  id=JOGOS[i]?i:'lotofacil';J=JOGOS[id];oficiais=base[id];const u=oficiais.at(-1)?.n||0,pref=guarda.ler(J.chave+'-pref')||{};
+  meus=(guarda.ler(J.chave+'-registros')||[]).filter(m=>m.n>u);guarda.pôr('jogo',id);
+  document.documentElement.dataset.jogo=id;$('titulo').textContent=`Palpites da ${J.nome}`;$('aviso').textContent='';$('novo').value='';$('novo').placeholder=J.ex;
+  document.querySelectorAll('[data-j]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.j===id));
+  $('tam').innerHTML=Array.from({length:J.max-J.sai+1},(_,i)=>`<option>${J.sai+i}</option>`).join('');
+  $('janela').value=pref.j||'0';$('tam').value=pref.k||J.sai;tela()}
 function gerar(){const q=Math.min(50,Math.max(1,Math.floor(+$('qtd').value)||1));$('qtd').value=q;jogos=s.length?variacoes(r,k,q):[];$('jogos').innerHTML=jogos.map(g=>`<li>${g.map(dd).join(' ')}</li>`).join('')}
 function tela(){
-  s=[...oficiais,...meus];k=+$('tam').value;j=+$('janela').value;r=ranking(s,j);
+  s=[...oficiais,...meus];k=+$('tam').value;j=+$('janela').value;r=ranking(J,s,j);
   const p=s.length?palpite(r,k):[],on=new Set(p),n=j?Math.min(j,s.length):s.length,u=s.at(-1);
   $('base').textContent=u?`${fmt(s.length)} concursos na base, até o ${u.n}${u.data?`, de ${u.data}`:''}.`:'Ainda sem histórico. Abra o programa com internet para baixar os resultados.';
-  $('volante').innerHTML=DEZENAS.map(x=>`<span class="${on.has(x)?'on':''}">${dd(x)}</span>`).join('');
+  $('volante').innerHTML=r.map(o=>o.x).sort((a,b)=>a-b).map(x=>`<span class="${on.has(x)?'on':''}">${dd(x)}</span>`).join('');
   $('volante').setAttribute('aria-label','Palpite: '+p.map(dd).join(' '));
-  $('legenda').textContent=`Vezes que cada dezena saiu em ${fmt(n)} concursos. Em roxo forte, as ${k} do palpite.`;
+  $('legenda').textContent=`Vezes que cada dezena saiu em ${fmt(n)} concursos. Em cor forte, as ${k} do palpite.`;
   const m=r[0].f||1;$('ranking').innerHTML=r.map(o=>`<div class="b ${on.has(o.x)?'on':''}"><b>${dd(o.x)}</b><i style="width:${o.f/m*100}%"></i><small>${fmt(o.f)} (${n?fmt(o.f/n*100,1):0}%)</small></div>`).join('');
-  const t=testar(s,j,k);
+  const t=testar(J,s,j,k);
   $('testeTxt').textContent=t?`Repetimos o palpite em ${fmt(t.n)} concursos passados, usando só o que já se sabia antes de cada um, e comparamos com um jogo ao acaso.`:'O teste precisa de mais concursos na base.';
-  $('teste').innerHTML=t?`<div><strong>${fmt(t.media,2)}</strong>acertos por jogo<br><span class="mut">ao acaso: ${fmt(k*.6,2)}</span></div><div><strong>${fmt(t.onze*100,1)}%</strong>com 11 ou mais<br><span class="mut">ao acaso: ${fmt(chance11(k)*100,1)}%</span></div>`:'';
-  $('chance').textContent=`Chance de 15 acertos com um jogo de ${k} dezenas: 1 em ${fmt(1/chance(k,15))}, para qualquer combinação.`;
+  $('teste').innerHTML=t?`<div><strong>${fmt(t.media,2)}</strong>acertos por jogo<br><span class="mut">ao acaso: ${fmt(k*J.sai/J.total,2)}</span></div><div><strong>${fmt(t.premios)}</strong>jogos com ${J.premio} acertos ou mais<br><span class="mut">ao acaso: cerca de ${fmt(t.n*chancePremio(J,k),J.sai===6?1:0)}</span></div>`:'';
+  $('chance').textContent=`Chance de ${J.sai} acertos com um jogo de ${k} dezenas: 1 em ${fmt(1/chance(J,k,J.sai))}, para qualquer combinação.`;
   $('rotulo').textContent=`Dezenas do concurso ${(u?.n||0)+1}`;$('desfazer').hidden=!meus.length;gerar()}
 async function copiar(t,alvo){try{await navigator.clipboard.writeText(t);alvo.textContent='Copiado'}catch{alvo.textContent='Não foi possível copiar'}setTimeout(()=>alvo.textContent=alvo===$('copiarJogos')?'Copiar jogos':'',1800)}
-for(const i of['janela','tam'])$(i).onchange=()=>{guarda.pôr('lf-pref',{j:$('janela').value,k:$('tam').value});tela()};
+for(const i of['janela','tam'])$(i).onchange=()=>{guarda.pôr(J.chave+'-pref',{j:$('janela').value,k:$('tam').value});tela()};
 $('gerar').onclick=gerar;
 $('copiar').onclick=()=>copiar(palpite(r,k).map(dd).join(' '),$('copiado'));
 $('copiarJogos').onclick=()=>copiar(jogos.map(g=>g.map(dd).join(' ')).join('\n'),$('copiarJogos'));
-$('somar').onclick=()=>{const d=lerDezenas($('novo').value);if(!d){$('aviso').textContent='Digite 15 dezenas diferentes, de 1 a 25.';return}
-  const n=(s.at(-1)?.n||0)+1,p=new Set(palpite(r,k)),h=d.filter(x=>p.has(x)).length;meus.push({n,data:'',d});guarda.pôr('lf-registros',meus);$('novo').value='';tela();$('aviso').textContent=`Concurso ${n} registrado. O palpite anterior teria feito ${h} acertos.`};
-$('desfazer').onclick=()=>{const m=meus.pop();guarda.pôr('lf-registros',meus);tela();$('aviso').textContent=`Registro do concurso ${m.n} removido.`};
-tela()}</script></body></html>
+$('somar').onclick=()=>{const d=lerDezenas(J,$('novo').value);if(!d){$('aviso').textContent=`Digite ${J.sai} dezenas diferentes, de 1 a ${J.total}.`;return}
+  const n=(s.at(-1)?.n||0)+1,p=new Set(palpite(r,k)),h=d.filter(x=>p.has(x)).length;meus.push({n,data:'',d});guarda.pôr(J.chave+'-registros',meus);$('novo').value='';tela();$('aviso').textContent=`Concurso ${n} registrado. O palpite anterior teria feito ${h} ${h===1?"acerto":"acertos"}.`};
+$('desfazer').onclick=()=>{const m=meus.pop();guarda.pôr(J.chave+'-registros',meus);tela();$('aviso').textContent=`Registro do concurso ${m.n} removido.`};
+document.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>trocar(b.dataset.j));
+trocar(guarda.ler('jogo'))}</script></body></html>

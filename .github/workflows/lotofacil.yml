@@ -1,4 +1,4 @@
-name: Gerar Palpites da Lotofácil
+name: Gerar Palpites das Loterias
 on:
   push:
     paths: ["lotofacil/**", ".github/workflows/lotofacil.yml"]
@@ -18,9 +18,13 @@ jobs:
           go-version: stable
           cache: false
       - run: go test ./...
-      - run: go build -trimpath -ldflags "-s -w" -o PalpitesLotofacil.exe .
+      - run: go build -trimpath -ldflags "-s -w" -o PalpitesLoterias.exe .
+      # Usa a internet de verdade: uma fonte fora do ar não deve impedir a entrega.
+      - name: Executar
+        run: ./PalpitesLoterias.exe -sem-abrir -pasta saida
+        continue-on-error: true
       - uses: actions/upload-artifact@v4
         with:
-          name: PalpitesLotofacil-Windows
-          path: lotofacil/PalpitesLotofacil.exe
+          name: PalpitesLoterias-Windows
+          path: lotofacil/PalpitesLoterias.exe
           if-no-files-found: error
