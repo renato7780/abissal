@@ -1,0 +1,40 @@
+name: Gerar VST3
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, nome: Abissal-Windows }
+          - { os: macos-latest, nome: Abissal-Mac }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configurar
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Compilar
+        run: cmake --build build --config Release --parallel 4
+      - name: Testar
+        shell: bash
+        run: |
+          exe=$(find build/AbissalTests_artefacts -type f \( -name AbissalTests -o -name AbissalTests.exe \) | head -1)
+          "$exe"
+      - name: Empacotar
+        shell: bash
+        run: |
+          mkdir pacote
+          cp -R build/Abissal_artefacts/Release/VST3/Abissal.vst3 pacote/
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            codesign --force --deep -s - pacote/Abissal.vst3
+            (cd pacote && ditto -c -k --keepParent Abissal.vst3 Abissal.zip && rm -rf Abissal.vst3)
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.nome }}
+          path: pacote
+          if-no-files-found: error
