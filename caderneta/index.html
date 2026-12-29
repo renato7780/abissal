@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Caderneta de fiado</title>
+<meta name="claude:search" content="Caderneta de fiado para celular, em português: um caderno de contas de clientes para mercearia, bar ou salão. A pessoa cadastra clientes, anota compras fiadas e pagamentos, vê quem deve e há quantos dias, e monta a cobrança para o WhatsApp. Cabeçalho amarelo de cartaz de mercado sobre folha pautada. Também: controle de fiado, contas a receber, caderno de dívidas.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffd21f">
+<link href="https://fonts.googleapis.com/css2?family=Asap:wght@400;500;600;700&family=Passion+One:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sun:#ffd21f;--sunink:#1d1a10;--bg:light-dark(#fff,#16171b);--ink:light-dark(#1b1c22,#f1f0ea);--mut:light-dark(#5a5d69,#a9acb8);--rule:light-dark(#c9dcf2,#2b3546);--red:light-dark(#c4121f,#ff7b7b);--blue:light-dark(#1749a8,#8db8ff);--field:light-dark(#fff,#1f2127);--edge:light-dark(#8b8f9c,#666b7a);--redfill:#c4121f;--bluefill:#1749a8;--m:64px;--l:max(16px,env(safe-area-inset-left),calc(50vw - 380px));--r:max(16px,env(safe-area-inset-right),calc(50vw - 380px))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Asap,system-ui,sans-serif;overflow-x:clip;min-height:100dvh;padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+button,.btn{min-height:48px;border:0;border-radius:8px;padding:10px 16px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;text-align:center;line-height:1.2}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button:disabled{opacity:.55;cursor:default}
+h1,h2,.num{font-family:"Passion One",Impact,sans-serif;font-weight:400;line-height:1;margin:0}
+header{background:var(--sun);color:var(--sunink);padding:calc(10px + env(safe-area-inset-top)) var(--r) 20px var(--l)}
+header :focus-visible{outline-color:#1d1a10}
+.top{display:flex;align-items:center;gap:8px;min-height:48px}
+.top h1{flex:1;font-size:26px;overflow-wrap:anywhere}
+.ico{background:none;padding:0;width:44px;flex:none;color:inherit}
+.ico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.big{font-size:clamp(52px,17vw,88px);margin:2px 0 6px;white-space:nowrap}.big.long{font-size:clamp(36px,11vw,72px)}
+header p{margin:0;font-weight:500}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.acts>*{background:var(--sunink);color:#fff}.acts>.soft{background:none;color:inherit;box-shadow:inset 0 0 0 2px}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:14px var(--r) 10px var(--l)}
+input,select,textarea{width:100%;font-weight:400;min-height:48px;border:1.5px solid var(--edge);border-radius:8px;background:var(--field);padding:10px 12px}
+/* folha pautada: a margem vermelha separa dias/data do resto */
+.sheet{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.row{display:grid;grid-template-columns:var(--m) minmax(0,1fr) auto;align-items:stretch;width:100%;min-height:64px;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;color:inherit;text-decoration:none;text-align:left;padding:0 var(--r) 0 calc(var(--l) - 16px);font-weight:400}
+.row:active{background:light-dark(#f2f7fd,#1d222b)}
+.row>*{padding-block:11px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+.mar{border-right:2px solid light-dark(#e9777f,#8c3a42);align-items:center;font-size:14px;color:var(--mut);line-height:1.15}
+.mar b{font:400 25px/1 "Passion One",Impact,sans-serif;color:var(--ink)}.mar.late,.mar.late b{color:var(--red)}
+.who{padding-inline:12px 8px;overflow-wrap:anywhere}.who b{font-weight:600;font-size:17px}.who small{font-size:14px;color:var(--mut)}
+.val{align-items:flex-end;white-space:nowrap}.val b{font:400 23px/1.1 "Passion One",Impact,sans-serif}.val small{font-size:13px;color:var(--mut)}
+.deve{color:var(--red)}.pago{color:var(--blue)}
+.msg{padding:36px var(--r) 24px var(--l)}.msg h2{font-size:34px;margin-bottom:10px}.msg p{margin:0 0 16px;max-width:52ch}
+.primary{background:var(--bluefill);color:#fff}
+.dock{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px var(--r) calc(12px + env(safe-area-inset-bottom)) var(--l);background:var(--bg);border-top:1px solid var(--rule)}
+.dock button{min-height:56px;font-size:18px;color:#fff}.r{background:var(--redfill)}.b{background:var(--bluefill)}.dock .n{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--edge)}
+dialog{border:0;padding:0;margin:auto auto 0;width:min(100%,560px);max-width:none;max-height:94dvh;overflow:auto;overscroll-behavior:contain;border-radius:16px 16px 0 0;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0009}
+@media(min-width:620px){dialog{margin:auto;border-radius:16px}}
+form,.pane{padding:18px max(18px,env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));display:grid;gap:14px}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:8px}.hd h2{font-size:28px;overflow-wrap:anywhere}
+label{display:grid;gap:5px;font-weight:600}label small,.hint{font-weight:400;color:var(--mut);font-size:14px;margin:0}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:0;margin:0;padding:0;gap:8px}
+.seg label{position:relative;display:block}.seg input{position:absolute;inset:0;opacity:0;height:100%}
+.seg span{display:grid;place-items:center;min-height:48px;border-radius:8px;box-shadow:inset 0 0 0 1.5px var(--edge)}
+.seg input:checked+span{color:#fff;box-shadow:none}.seg .c:checked+span{background:var(--redfill)}.seg .p:checked+span{background:var(--bluefill)}
+.seg input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
+#valor{font:400 44px/1 "Passion One",Impact,sans-serif;height:68px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{min-height:44px;font-weight:500;padding:8px 14px;background:none;box-shadow:inset 0 0 0 1.5px var(--edge);overflow-wrap:anywhere}
+.err{color:var(--red);font-weight:600;margin:0}.err:empty{display:none}
+.del{background:none;color:var(--red)}.line{background:none;box-shadow:inset 0 0 0 1.5px var(--edge)}
+textarea{min-height:190px;resize:vertical}hr{border:0;border-top:1px solid var(--rule);width:100%;margin:4px 0}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));margin:auto;max-width:460px;background:var(--ink);color:var(--bg);border-radius:10px;padding:6px 8px 6px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px}
+#toast button{background:none;text-decoration:underline;min-height:44px}
+#warn{margin:0;padding:10px var(--r) 10px var(--l);background:var(--redfill);color:#fff;font-weight:500}
+</style></head><body>
+<p id="warn" role="status" hidden></p>
+<main id="lista">
+ <header><div class="top"><h1 id="loja">Caderneta de fiado</h1><claude-share></claude-share>
+  <button class="ico" id="bAjustes" aria-label="Ajustes e cópia de segurança"><svg viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.500" cy="7" r="2.500"/><circle cx="8.500" cy="17" r="2.500"/></svg></button></div>
+  <p>Para receber</p><div class="num big" id="total">R$ 0,00</div><p id="mes"></p></header>
+ <div class="tools" id="tools" hidden><input id="busca" type="search" placeholder="Procurar cliente" aria-label="Procurar cliente" autocomplete="off">
+  <select id="ordem" aria-label="Ordenar"><option value="divida">Maior dívida</option><option value="dias">Mais antigo</option><option value="nome">Nome</option></select></div>
+ <ul class="sheet" id="clientes" hidden></ul><div class="msg" id="aviso"><h2>Abrindo a caderneta…</h2></div>
+</main>
+<main id="cliente" hidden>
+ <header><div class="top"><a class="btn ico" href="#lista" aria-label="Voltar para a lista"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><h1 id="cNome"></h1>
+  <button class="ico" id="bEditar" aria-label="Editar cliente"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg></button></div>
+  <p id="cRot"></p><div class="num big" id="cSaldo"></div><p id="cInfo"></p><div class="acts"><button id="bCobrar">Cobrar</button><button class="soft" id="bQuitar">Quitou tudo</button></div></header>
+ <ul class="sheet" id="extrato"></ul><div class="msg" id="vazioC"><h2>Nada anotado ainda</h2><p>Use os botões abaixo quando o cliente comprar fiado ou pagar.</p></div>
+</main>
+<nav class="dock" id="dockL" hidden><button class="n" id="bNovo">Novo cliente</button><button class="r" id="bAnotar">Anotar</button></nav>
+<nav class="dock" id="dockC" hidden><button class="r" id="bComprou">Comprou fiado</button><button class="b" id="bPagou">Pagou</button></nav>
+
+<dialog id="dLanc" aria-labelledby="lTit"><form id="fLanc" novalidate><div class="hd"><h2 id="lTit"></h2><button type="button" class="ico" data-x aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <label id="lCli">Cliente<select id="quem"></select></label>
+ <fieldset class="seg" aria-label="Tipo"><label><input type="radio" name="tipo" class="c" id="tC" value="compra"><span>Comprou fiado</span></label><label><input type="radio" name="tipo" class="p" id="tP" value="pago"><span>Pagou</span></label></fieldset>
+ <label>Valor (R$)<input id="valor" inputmode="numeric" autocomplete="off" placeholder="0,00"></label>
+ <div class="chips" id="cTudo"></div><p class="hint" id="fica" aria-live="polite"></p>
+ <label>O que foi <input id="desc" maxlength="120" autocomplete="off" placeholder="Opcional"></label><div class="chips" id="cDesc"></div>
+ <label>Data<input id="data" type="date"></label><p class="err" id="eLanc" role="alert"></p>
+ <button class="primary" id="sLanc">Salvar</button><button type="button" class="del" id="xLanc">Apagar anotação</button></form></dialog>
+
+<dialog id="dCli" aria-labelledby="kTit"><form id="fCli" novalidate><div class="hd"><h2 id="kTit"></h2><button type="button" class="ico" data-x aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <label>Nome<input id="nome" maxlength="80" autocomplete="off"></label>
+ <label>WhatsApp com DDD<input id="tel" type="tel" maxlength="24" autocomplete="off" placeholder="Opcional"></label>
+ <label>Limite de fiado (R$)<input id="limite" inputmode="numeric" autocomplete="off" placeholder="Sem limite"></label>
+ <label>Observação<input id="obs" maxlength="160" autocomplete="off" placeholder="Ex.: paga dia 5, mora na rua de trás"></label>
+ <p class="err" id="eCli" role="alert"></p><button class="primary" id="sCli">Salvar</button><button type="button" class="del" id="xCli">Apagar cliente</button></form></dialog>
+
+<dialog id="dApagar" aria-labelledby="aTit"><div class="pane"><h2 id="aTit" style="font-size:28px"></h2><p style="margin:0" id="aTxt"></p><p class="err" id="eApagar" role="alert"></p><button class="r" style="color:#fff" id="sApagar">Apagar de vez</button><button class="line" data-x>Cancelar</button></div></dialog>
+
+<dialog id="dCobrar" aria-labelledby="mTit"><div class="pane"><div class="hd"><h2 id="mTit">Mensagem de cobrança</h2><button class="ico" data-x aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <label>Texto<textarea id="texto"></textarea></label><p class="hint" id="mHint"></p><a class="btn primary" id="zap" target="_blank" rel="noopener">Abrir no WhatsApp</a><button class="line" id="copiar">Copiar texto</button></div></dialog>
+
+<dialog id="dAjustes" aria-labelledby="jTit"><form id="fAjustes" novalidate><div class="hd"><h2 id="jTit">Ajustes</h2><button type="button" class="ico" data-x aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <label>Nome do seu negócio<input id="jLoja" maxlength="60" autocomplete="off"></label><label>Chave Pix<small>Aparece na mensagem de cobrança.</small><input id="jPix" maxlength="90" autocomplete="off"></label>
+ <p class="err" id="eAjustes" role="alert"></p><button class="primary" id="sAjustes">Salvar</button><hr>
+ <p class="hint" id="onde"></p><div class="two"><button type="button" class="line" id="bBaixar">Baixar cópia</button><button type="button" class="line" id="bTrazer">Trazer cópia</button></div><input type="file" id="arq" accept=".json,application/json" hidden></form></dialog>
+<div id="toast" role="status" hidden><span></span><button hidden>Desfazer</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const R=c=>(c<0?'-':'')+'R$ '+(Math.abs(c)/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const dig=s=>String(s).replace(/\D/g,''),cents=e=>+dig(e.value).slice(0,9)||0,mask=c=>c?R(c).slice(3):'';
+const hoje=()=>{const d=new Date();return[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+const dia=s=>{const[a,m,d]=s.split('-');return Date.UTC(a,m-1,d)/864e5},dm=s=>s.slice(8)+'/'+s.slice(5,7);
+const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>(b%36).toString(36)).join('');
+const obj=x=>x&&typeof x==='object'&&!Array.isArray(x),plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const LATE=30,KEY='caderneta-fiado';
+
+/* ---------- dados ----------
+   clientes/{id}: nome, tel, limite (centavos), obs
+   meses/{cliente}_{AAAA-MM}: cliente, itens:{id:{tipo,valor (centavos),desc,data,criado} | null se apagado}
+   config/loja: nome, pix */
+let S={clientes:{},meses:{},config:{}},store=null,ready=false;
+const mix=(a,b)=>{const o={...a};for(const k in b)o[k]=obj(b[k])&&obj(o[k])?mix(o[k],b[k]):b[k];return o};
+function localStore(){
+  const read=()=>{const j=JSON.parse(localStorage.getItem(KEY)||'{}');S={clientes:j.clientes||{},meses:j.meses||{},config:j.config||{}}};
+  const write=n=>{localStorage.setItem(KEY,JSON.stringify(n));S=n;draw()};
+  read();addEventListener('storage',e=>{if(e.key===KEY){read();draw()}});
+  return{local:true,async merge(c,i,d){read();write({...S,[c]:{...S[c],[i]:mix(S[c][i],d)}})},async del(c,i){read();const m={...S[c]};delete m[i];write({...S,[c]:m})}};
+}
+function dbStore(db){
+  let q=Promise.resolve();const run=f=>{const p=q.then(f);q=p.catch(()=>{});return p};
+  return{merge:(c,i,d)=>run(async()=>{const r=db.doc(c+'/'+i);S[c][i]||(await r.get()).exists?await r.update(d):await r.set(d)}),del:(c,i)=>run(()=>db.doc(c+'/'+i).delete())};
+}
+const warn=t=>{$('warn').textContent=t||'';$('warn').hidden=!t};
+const block=(h,p)=>{$('aviso').hidden=false;$('aviso').innerHTML=`<h2>${esc(h)}</h2><p>${esc(p)}</p>`};
+async function open(){
+  if(!window.claude?.use){try{store=localStore();ready=true;draw()}catch{block('Não deu para abrir','Este navegador não está deixando guardar dados. Saia do modo anônimo e abra de novo.')}return}
+  const slow=setTimeout(()=>warn('Sem resposta do servidor. O que aparece aqui pode estar desatualizado.'),10000);
+  const db=await claude.use('db').catch(()=>null);
+  if(!db){clearTimeout(slow);warn();return block('Entre na sua conta','A caderneta fica guardada na sua conta do Claude. Entre nela e abra esta página de novo.')}
+  store=dbStore(db);const ok=new Set;
+  for(const c of['clientes','meses','config'])db.collection(c).onSnapshot(s=>{
+    S={...S,[c]:Object.fromEntries(s.docs.map(d=>[d.id,d.data()]))};
+    if(!s.metadata.fromCache){ok.add(c);if(ok.size===3){ready=true;clearTimeout(slow);warn()}}
+    draw();
+  },()=>{clearTimeout(slow);ready=false;warn('A ligação com seus dados caiu. Feche e abra a página de novo.');draw()});
+}
+const falha=e=>e?.code==='quota_exceeded'?'A caderneta está cheia. Baixe uma cópia e apague clientes antigos.':e?.code==='invalid_argument'?'Você não tem permissão para anotar nesta caderneta.':'Não salvou. Confira a internet e toque em Salvar de novo.';
+
+/* ---------- contas ---------- */
+function contas(){
+  const m={};for(const id in S.clientes)m[id]={...S.clientes[id],id,its:[],saldo:0,velha:null};
+  for(const b in S.meses){const d=S.meses[b],c=m[d.cliente];if(c)for(const i in d.itens||{}){const x=d.itens[i];if(x)c.its.push({...x,id:i,mes:b})}}
+  for(const id in m){const c=m[id];c.its.sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:a.criado-b.criado);
+    let pago=0;for(const x of c.its){if(x.tipo==='pago'){pago+=x.valor;c.saldo-=x.valor}else c.saldo+=x.valor;x.saldo=c.saldo}
+    // pagamentos abatem primeiro as compras mais antigas
+    if(c.saldo>0)for(const x of c.its)if(x.tipo!=='pago'){pago-=x.valor;if(pago<0){c.velha=x.data;break}}
+    c.dias=c.velha?Math.max(0,dia(hoje())-dia(c.velha)):-1}
+  return m;
+}
+let C={},ui={q:'',ordem:'divida'};
+const aberto=()=>location.hash.startsWith('#cliente-')?location.hash.slice(9):'';
+const big=(e,t)=>{e.textContent=t;e.classList.toggle('long',t.length>11)};
+const dias=n=>n===0?'hoje':n===1?'há 1 dia':`há ${n} dias`;
+function draw(){
+  C=contas();const id=aberto(),c=C[id],loja=S.config.loja?.nome;
+  $('loja').textContent=loja||'Caderneta de fiado';
+  const todos=Object.values(C),has=todos.length>0;
+  $('cliente').hidden=!c;$('lista').hidden=!!c;$('dockC').hidden=!c||!ready;$('dockL').hidden=!!c||!ready||!has;
+  if(c)return cliente(c);
+  big($('total'),R(todos.reduce((s,c)=>s+Math.max(0,c.saldo),0)));
+  const m=hoje().slice(0,7);let an=0,re=0;for(const c of todos)for(const x of c.its)if(x.data.startsWith(m))x.tipo==='pago'?re+=x.valor:an+=x.valor;
+  $('mes').textContent=has?`Neste mês: ${R(an)} anotados, ${R(re)} recebidos`:'';
+  $('tools').hidden=$('clientes').hidden=!has;
+  if(!has){if(ready){$('aviso').hidden=false;$('aviso').innerHTML='<h2>Caderneta em branco</h2><p>Cadastre o primeiro cliente e anote o que ele levou. A soma do que você tem para receber aparece lá em cima.</p><button class="primary" id="b1">Cadastrar cliente</button>';$('b1').onclick=()=>dlg.dCli()}return}
+  const q=plain(ui.q.trim()),qd=dig(q),l=todos.filter(c=>!q||plain(c.nome).includes(q)||qd&&dig(c.tel||'').includes(qd));
+  const nm=(a,b)=>a.nome.localeCompare(b.nome,'pt-BR');
+  l.sort(ui.ordem==='nome'?nm:ui.ordem==='dias'?(a,b)=>b.dias-a.dias||nm(a,b):(a,b)=>b.saldo-a.saldo||nm(a,b));
+  $('clientes').innerHTML=l.map(c=>`<li><a class="row" href="#cliente-${esc(c.id)}"><span class="mar ${c.dias>LATE?'late':''}">${c.dias>0?`<b>${c.dias}</b>${c.dias===1?'dia':'dias'}`:c.dias===0?'hoje':''}</span><span class="who"><b>${esc(c.nome)}</b>${c.obs?`<small>${esc(c.obs)}</small>`:''}</span><span class="val">${c.saldo>0?`<b class="deve">${R(c.saldo)}</b>${c.limite&&c.saldo>c.limite?'<small>passou do limite</small>':''}`:c.saldo<0?`<b class="pago">${R(-c.saldo)}</b><small>de crédito</small>`:'<small>em dia</small>'}</span></a></li>`).join('');
+  $('aviso').hidden=l.length>0;if(!l.length)block('Ninguém com esse nome','Confira a busca ou cadastre um cliente novo.');
+}
+function cliente(c){
+  $('cNome').textContent=c.nome;$('cRot').textContent=c.saldo>0?'Deve':c.saldo<0?'Tem de crédito':'Em dia';big($('cSaldo'),R(Math.abs(c.saldo)));
+  $('cInfo').textContent=[c.velha&&'Compra mais antiga em aberto: '+dias(c.dias),c.limite&&'Limite '+R(c.limite),c.obs].filter(Boolean).join(' · ');
+  $('bCobrar').hidden=$('bQuitar').hidden=c.saldo<=0;$('vazioC').hidden=c.its.length>0;const ano=hoje().slice(0,4);
+  $('extrato').innerHTML=[...c.its].reverse().map(x=>`<li><button class="row" data-m="${esc(x.mes)}" data-i="${esc(x.id)}"><span class="mar"><b>${esc(dm(x.data))}</b>${x.data.startsWith(ano)?'':esc(x.data.slice(0,4))}</span><span class="who"><b>${esc(x.desc||(x.tipo==='pago'?'Pagamento':'Compra'))}</b>${x.desc&&x.tipo==='pago'?'<small>Pagamento</small>':''}</span><span class="val"><b class="${x.tipo==='pago'?'pago':'deve'}">${x.tipo==='pago'?'−':'+'} ${R(x.valor)}</b><small>${x.saldo<0?'crédito '+R(-x.saldo):'saldo '+R(x.saldo)}</small></span></button></li>`).join('');
+}
+
+/* ---------- janelas ---------- */
+let cur=null;// {d,ctx}
+const show=(d,ctx={})=>{if(cur)$(cur.d).close();cur={d,ctx};for(const e of $(d).querySelectorAll('.err'))e.textContent='';$(d).showModal();$(d).scrollTop=0};
+const close=()=>{if(cur)$(cur.d).close()};
+const tipo=()=>$('tP').checked?'pago':'compra';
+const dlg={
+  dLanc(x={}){// {id?,mes?,cli?,tipo,novo}
+    const it=x.mes&&S.meses[x.mes]?.itens?.[x.id];x={...x,id:x.id||uid()};if(it)x.cli=S.meses[x.mes].cliente;
+    $('lTit').textContent=x.cli&&C[x.cli]?C[x.cli].nome:'Anotar';$('lCli').hidden=!!x.cli;
+    $('quem').innerHTML='<option value="">Escolha</option>'+Object.values(C).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('');$('quem').value=x.cli||'';
+    $((it?it.tipo:x.tipo)==='pago'?'tP':'tC').checked=true;$('valor').value=mask(it?it.valor:x.valor||0);$('desc').value=it?.desc||'';
+    $('data').value=it?it.data:hoje();x.tocou=!!it;$('xLanc').hidden=!it;show('dLanc',x);fica();$(x.cli?'valor':'quem').focus()},
+  dCli(x={}){const c=S.clientes[x.id];x={novo:!c,id:x.id||uid()};$('kTit').textContent=c?'Editar cliente':'Novo cliente';$('nome').value=c?.nome||'';$('tel').value=c?.tel||'';$('limite').value=mask(c?.limite||0);$('obs').value=c?.obs||'';$('xCli').hidden=!c;show('dCli',x);if(!c)$('nome').focus()},
+  dApagar(x){const c=C[x.id];if(!c)return;$('aTit').textContent=`Apagar ${c.nome}?`;$('aTxt').textContent=`Somem o cadastro e ${c.its.length===1?'1 anotação':c.its.length+' anotações'}${c.saldo>0?`, com ${R(c.saldo)} ainda para receber`:''}. Não dá para desfazer.`;show('dApagar',x)},
+  dCobrar(x){const c=C[x.id];if(!c)return;const L=S.config.loja||{},u=c.its.filter(i=>i.tipo!=='pago'&&i.data>=(c.velha||'')).slice(-6);
+    $('texto').value=`Oi, ${c.nome.split(' ')[0]}! Tudo bem?\nSua conta${L.nome?` em ${L.nome}`:''} está em ${R(c.saldo)}.\n\nÚltimas compras:\n${u.map(i=>`${dm(i.data)} ${i.desc||'Compra'}: ${R(i.valor)}`).join('\n')}\n${L.pix?`\nPix: ${L.pix}\n`:''}\nQualquer dúvida, me chama. Obrigado!`;
+    show('dCobrar',x);zap()},
+  dAjustes(){const L=S.config.loja||{};$('jLoja').value=L.nome||'';$('jPix').value=L.pix||'';$('onde').textContent=store?.local?'Os dados ficam só neste navegador. Se limpar o navegador ou trocar de celular, eles somem: baixe uma cópia de vez em quando.':'Os dados ficam guardados na sua conta e aparecem em qualquer aparelho em que você entrar.';show('dAjustes')}
+};
+function fica(){
+  const x=cur?.ctx||{},c=C[$('quem').value],v=cents($('valor')),t=tipo(),it=x.mes&&S.meses[x.mes]?.itens?.[x.id];
+  const base=c?c.saldo-(it?(it.tipo==='pago'?-it.valor:it.valor):0):0,n=base+(t==='pago'?-v:v);
+  $('fica').textContent=c&&v?(n<0?`Fica com ${R(-n)} de crédito`:`O saldo fica em ${R(n)}`)+(t==='compra'&&c.limite&&n>c.limite?`. Passa do limite de ${R(c.limite)}.`:''):'';
+  $('fica').classList.toggle('deve',!!(c?.limite&&t==='compra'&&n>c.limite));
+  $('cTudo').innerHTML=t==='pago'&&base>0&&v!==base?`<button type="button" data-v="${base}">Tudo: ${R(base)}</button>`:'';
+  const f={};if(t==='compra')for(const k of Object.values(C))for(const i of k.its)if(i.tipo!=='pago'&&i.desc&&i.desc.length<25)f[i.desc]=(f[i.desc]||0)+(k===c?5:1);
+  $('cDesc').innerHTML=$('desc').value?'':Object.keys(f).sort((a,b)=>f[b]-f[a]).slice(0,4).map(d=>`<button type="button" data-d="${esc(d)}">${esc(d)}</button>`).join('');
+}
+function zap(){const c=C[cur?.ctx.id];let t=dig(c?.tel||'').replace(/^0+/,'');if(t.length===10||t.length===11)t='55'+t;const ok=t.length>=12;
+  $('zap').href=`https://wa.me/${ok?t:''}?text=${encodeURIComponent($('texto').value)}`;$('mHint').textContent=ok?'Você confere e envia pelo WhatsApp.':'Este cliente está sem WhatsApp completo no cadastro: escolha o contato quando o aplicativo abrir.'}
+let tt;function toast(t,undo){const[s,b]=$('toast').children;s.textContent=t;b.hidden=!undo;b.onclick=()=>{$('toast').hidden=true;undo().catch(e=>toast(falha(e)))};$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,undo?8000:3500)}
+async function save(b,err,f){if(b.disabled)return;const was=cur;b.disabled=true;$(err).textContent='';try{if(!ready)throw 0;await f();if(cur===was)close();return true}catch(e){$(err).textContent=falha(e)}finally{b.disabled=false}}
+
+$('fLanc').onsubmit=async e=>{e.preventDefault();const x=cur.ctx,cli=$('quem').value,valor=cents($('valor')),t=tipo();
+  const data=x.tocou?$('data').value:hoje();
+  if(!C[cli])return $('eLanc').textContent='Escolha o cliente.';if(!valor)return $('eLanc').textContent='Digite o valor.';if(!data)return $('eLanc').textContent='Escolha a data.';if(data>hoje())return $('eLanc').textContent='A data ainda não chegou.';
+  const old=x.mes&&S.meses[x.mes]?.itens?.[x.id],mes=x.mes||(x.novoMes??=cli+'_'+data.slice(0,7));
+  const it={tipo:t,valor,desc:$('desc').value.trim(),data,criado:old?.criado||(x.criado??=Date.now())};
+  if(await save($('sLanc'),'eLanc',()=>store.merge('meses',mes,{cliente:cli,itens:{[x.id]:it}})))toast(old?'Anotação corrigida':t==='pago'?`Pagamento de ${R(valor)} anotado`:`${R(valor)} no fiado de ${C[cli]?.nome||'cliente'}`,old?null:()=>store.merge('meses',mes,{itens:{[x.id]:null}}))};
+$('xLanc').onclick=async()=>{const x=cur.ctx,it=S.meses[x.mes]?.itens?.[x.id];if(it&&await save($('xLanc'),'eLanc',()=>store.merge('meses',x.mes,{itens:{[x.id]:null}})))toast('Anotação apagada',()=>store.merge('meses',x.mes,{itens:{[x.id]:it}}))};
+$('fCli').onsubmit=async e=>{e.preventDefault();const x=cur.ctx,nome=$('nome').value.trim();if(!nome)return $('eCli').textContent='Digite o nome.';
+  if(await save($('sCli'),'eCli',()=>store.merge('clientes',x.id,{nome,tel:$('tel').value.trim(),limite:cents($('limite')),obs:$('obs').value.trim()}))&&x.novo)location.hash='cliente-'+x.id};
+$('xCli').onclick=()=>dlg.dApagar({id:cur.ctx.id});
+$('sApagar').onclick=async()=>{const id=cur.ctx.id;if(await save($('sApagar'),'eApagar',async()=>{for(const m of Object.keys(S.meses).filter(m=>S.meses[m].cliente===id))await store.del('meses',m);await store.del('clientes',id)})){location.hash='lista';toast('Cliente apagado')}};
+$('fAjustes').onsubmit=async e=>{e.preventDefault();if(await save($('sAjustes'),'eAjustes',()=>store.merge('config','loja',{nome:$('jLoja').value.trim(),pix:$('jPix').value.trim()})))toast('Ajustes salvos')};
+$('bBaixar').onclick=async()=>{if(!ready)return;const data=JSON.stringify({app:KEY,versao:1,...S},null,1),filename=`caderneta-${hoje()}.json`;
+  try{if(store.local){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}
+  else{const d=await claude.use('downloads');if(!d)throw 0;await d.save({filename,data})}}catch{$('eAjustes').textContent='A cópia não foi baixada.'}};
+$('bTrazer').onclick=()=>$('arq').click();
+$('arq').onchange=async()=>{const f=$('arq').files[0];$('arq').value='';if(!f)return;let j,cl={},me={};const okId=/^[\w-]{1,80}$/;
+  try{j=JSON.parse(await f.text());if(j.app!==KEY)throw 0;
+    for(const[i,c]of Object.entries(j.clientes))if(okId.test(i)&&c?.nome)cl[i]={nome:String(c.nome).slice(0,80),tel:String(c.tel||''),limite:Math.round(+c.limite)||0,obs:String(c.obs||'')};
+    for(const[m,d]of Object.entries(j.meses)){if(!okId.test(m)||!cl[d?.cliente])continue;const itens={};for(const[i,x]of Object.entries(d.itens||{}))if(okId.test(i)&&x&&/^\d{4}-\d\d-\d\d$/.test(x.data)&&x.valor>0)itens[i]={tipo:x.tipo==='pago'?'pago':'compra',valor:Math.round(+x.valor),desc:String(x.desc||'').slice(0,120),data:x.data,criado:+x.criado||0};me[m]={cliente:d.cliente,itens}}
+  }catch{return $('eAjustes').textContent='Este arquivo não é uma cópia da caderneta.'}
+  const L=j.config?.loja;if(await save($('bTrazer'),'eAjustes',async()=>{for(const i in cl)await store.merge('clientes',i,cl[i]);for(const m in me)await store.merge('meses',m,me[m]);if(L)await store.merge('config','loja',{nome:String(L.nome||'').slice(0,60),pix:String(L.pix||'').slice(0,90)})}))toast(`Cópia trazida: ${Object.keys(cl).length} clientes`)};
+
+for(const d of document.querySelectorAll('dialog')){d.addEventListener('close',()=>{if(cur?.d===d.id)cur=null});d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-x]'))d.close()})}
+$('fLanc').addEventListener('click',e=>{const b=e.target.closest('[data-v],[data-d]');if(!b)return;if(b.dataset.v)$('valor').value=mask(+b.dataset.v);else $('desc').value=b.dataset.d;fica()});
+for(const i of['valor','limite'])$(i).addEventListener('input',e=>{e.target.value=mask(cents(e.target))});
+$('fLanc').addEventListener('input',e=>{if(e.target===$('data'))cur.ctx.tocou=true;fica()});
+$('texto').oninput=zap;
+$('copiar').onclick=async()=>{try{await navigator.clipboard.writeText($('texto').value);$('mHint').textContent='Texto copiado.'}catch{$('texto').select();$('mHint').textContent='Não copiou sozinho. O texto está marcado: segure e copie.'}};
+$('busca').oninput=e=>{ui.q=e.target.value;draw()};
+$('ordem').onchange=e=>{ui.ordem=e.target.value;try{localStorage.setItem(KEY+'-ordem',ui.ordem)}catch{}draw()};
+$('bNovo').onclick=()=>dlg.dCli();$('bAnotar').onclick=()=>dlg.dLanc({tipo:'compra'});$('bAjustes').onclick=()=>ready&&dlg.dAjustes();
+$('bComprou').onclick=()=>dlg.dLanc({cli:aberto(),tipo:'compra'});$('bPagou').onclick=()=>dlg.dLanc({cli:aberto(),tipo:'pago'});
+$('bQuitar').onclick=()=>ready&&dlg.dLanc({cli:aberto(),tipo:'pago',valor:C[aberto()].saldo});$('bCobrar').onclick=()=>dlg.dCobrar({id:aberto()});$('bEditar').onclick=()=>ready&&dlg.dCli({id:aberto()});
+$('extrato').onclick=e=>{const b=e.target.closest('[data-i]');if(b&&ready)dlg.dLanc({mes:b.dataset.m,id:b.dataset.i})};
+addEventListener('hashchange',()=>{close();draw();scrollTo(0,0)});
+addEventListener('visibilitychange',()=>{if(!document.hidden&&store)draw()});
+
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({ui,cur,vals:cur?Object.fromEntries([...$(cur.d).querySelectorAll('input:not([type=file]),select,textarea')].map(e=>[e.id,e.type==='radio'?e.checked:e.value])):null}));
+async function start(d){
+  try{ui.ordem=localStorage.getItem(KEY+'-ordem')||ui.ordem}catch{}
+  if(d?.ui)ui=d.ui;$('ordem').value=ui.ordem;$('busca').value=ui.q;
+  const volta=()=>{if(!d?.cur)return;if(!ready)return setTimeout(volta,300);if(cur)return;dlg[d.cur.d]?.({...d.cur.ctx});if(!cur)return;Object.assign(cur.ctx,d.cur.ctx);
+    for(const[i,v]of Object.entries(d.vals||{})){const e=$(i);if(e)typeof v==='boolean'?e.checked=v:e.value=v}if(cur.d==='dLanc')fica()};
+  open();volta();
+}
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
