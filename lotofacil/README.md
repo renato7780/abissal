@@ -1,0 +1,24 @@
+# Palpites da Lotofácil
+
+Programa para Windows que monta palpites com as dezenas que mais saíram na Lotofácil.
+
+## Usar
+
+Abra `PalpitesLotofacil.exe`. Ele baixa os resultados que faltam e abre os palpites no navegador. Sem internet, usa o histórico da última vez.
+
+O programa não tem assinatura paga. Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações** e em **Executar assim mesmo**.
+
+Se o download falhar, baixe a planilha de resultados da Lotofácil no site da Caixa e arraste o arquivo para cima do programa.
+
+O histórico fica em `%APPDATA%\PalpitesLotofacil`.
+
+## O que ele faz e o que não faz
+
+O palpite são as dezenas mais frequentes no período escolhido. No empate, vale a que saiu mais recentemente. A própria página testa o método nos concursos passados e compara com jogos ao acaso.
+
+Os sorteios são aleatórios e independentes: frequência passada não aumenta a chance de ganhar. Um jogo de 15 dezenas tem 1 chance em 3.268.760 de fazer 15 acertos, seja qual for a combinação.
+
+## Compilar
+
+    go test ./...
+    GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o PalpitesLotofacil.exe .

@@ -1,0 +1,26 @@
+name: Gerar Palpites da Lotofácil
+on:
+  push:
+    paths: ["lotofacil/**", ".github/workflows/lotofacil.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: lotofacil
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - run: go test ./...
+      - run: go build -trimpath -ldflags "-s -w" -o PalpitesLotofacil.exe .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PalpitesLotofacil-Windows
+          path: lotofacil/PalpitesLotofacil.exe
+          if-no-files-found: error
